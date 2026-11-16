@@ -4,3 +4,7 @@
 .vscode
 *.pyc
 __pycache__
+
+# Local account data (generated at runtime, never committed)
+data/users.json
+data/users.json.corrupted-*
