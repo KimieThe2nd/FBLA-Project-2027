@@ -5,7 +5,10 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
     QWidget,
+    QStackedWidget
 )
+
+from pages import login_page
 
 # Main window class
 class MainWindow(QMainWindow):
@@ -20,10 +23,14 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(QIcon("assets/logo.png"))
 
         # Main widget
-        central_widget = QWidget()
+        central_widget = QStackedWidget()
         self.setCentralWidget(central_widget)
         root_layout = QHBoxLayout(central_widget)
         root_layout.setContentsMargins(0, 0, 0, 0)
+
+        # Add pages
+        login_page = LoginPage()
+        central_widget.addWidget()
 
     def load_styles(self) -> None:
         # Load and apply the QSS file for the chosen theme. Falls back to
