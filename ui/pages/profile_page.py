@@ -4,12 +4,12 @@ skills, etc.) are edited as comma-separated text for now - a tag-style
 picker UI is a Phase 8 polish item, not core functionality."""
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QScrollArea, QTextEdit, QVBoxLayout, QWidget
 
 from core.enums import AccountType
 from models.user import User
 from services.profile_service import ProfileService
-from ui.components import Card, LabeledInput, PillButton
+from ui.components import Card, LabeledInput, PillButton, show_toast
 
 
 def _split_list(text: str) -> list[str]:
@@ -187,5 +187,5 @@ class ProfilePage(QWidget):
                 mission=self.o_mission.toPlainText().strip(),
             )
 
-        QMessageBox.information(self, "Profile Saved", "Your profile has been updated.")
+        show_toast(self.window(), "Profile saved.")
         self.saved.emit(self._user)

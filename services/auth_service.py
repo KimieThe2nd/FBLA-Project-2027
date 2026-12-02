@@ -53,6 +53,27 @@ class AuthService:
         self._repo.add(user)
         return True, "Organization account created successfully.", user
 
+    def change_password(
+        self, user: User, current_password: str, new_password: str, confirm_password: str
+    ) -> tuple[bool, str]:
+        if not current_password or not new_password or not confirm_password:
+            return False, "Please fill out every field."
+
+        if not verify_password(current_password, user.password_hash, user.salt):
+            return False, "Current password is incorrect."
+
+        if new_password != confirm_password:
+            return False, "New passwords do not match."
+
+        if not is_valid_password(new_password):
+            return False, "New password must be at least 6 characters."
+
+        password_hash, salt = hash_password(new_password)
+        user.password_hash = password_hash
+        user.salt = salt
+        self._repo.update(user)
+        return True, "Password changed successfully."
+
     def login(self, email: str, password: str) -> tuple[bool, str, User | None]:
         email = email.strip().lower()
         if not email or not password:

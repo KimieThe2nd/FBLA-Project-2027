@@ -83,3 +83,36 @@ def test_login_role_comes_from_storage_not_caller(auth):
     ok, _, user = auth.login("org@example.com", "orgpass1")
     assert ok
     assert user.account_type == AccountType.ORG_ADMIN
+
+
+def test_change_password_success(auth):
+    _, _, user = auth.signup_volunteer("Alice", "Lee", "alice@example.com", "secret1", "secret1")
+    ok, message = auth.change_password(user, "secret1", "newpass1", "newpass1")
+    assert ok, message
+    ok, _, _ = auth.login("alice@example.com", "newpass1")
+    assert ok
+    ok, _, _ = auth.login("alice@example.com", "secret1")
+    assert not ok
+
+
+def test_change_password_rejects_wrong_current_password(auth):
+    _, _, user = auth.signup_volunteer("Alice", "Lee", "alice@example.com", "secret1", "secret1")
+    ok, message = auth.change_password(user, "wrong", "newpass1", "newpass1")
+    assert not ok
+    assert "current password" in message.lower()
+    ok, _, _ = auth.login("alice@example.com", "secret1")
+    assert ok
+
+
+def test_change_password_rejects_mismatched_confirmation(auth):
+    _, _, user = auth.signup_volunteer("Alice", "Lee", "alice@example.com", "secret1", "secret1")
+    ok, message = auth.change_password(user, "secret1", "newpass1", "newpass2")
+    assert not ok
+    assert "match" in message.lower()
+
+
+def test_change_password_rejects_short_new_password(auth):
+    _, _, user = auth.signup_volunteer("Alice", "Lee", "alice@example.com", "secret1", "secret1")
+    ok, message = auth.change_password(user, "secret1", "abc", "abc")
+    assert not ok
+    assert "6 characters" in message

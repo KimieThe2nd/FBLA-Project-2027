@@ -1,6 +1,7 @@
-"""Landing page: nav bar, hero, how-it-works, two pathway cards, a
-featured-opportunities preview, and a footer. Navigation is done entirely
-through signals - MainWindow owns the decision of which page to show."""
+"""Landing page: nav bar, a full-bleed dark hero (with the Living Impact
+signature visual), how-it-works, two pathway cards, a featured-
+opportunities preview, and a footer. Navigation is done entirely through
+signals - MainWindow owns the decision of which page to show."""
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -14,7 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from repositories.sample_data_repository import get_featured_opportunities
-from ui.components import Footer, NavBar, PathwayCard, PillButton
+from ui.components import Card, Footer, LivingImpactVisual, NavBar, PathwayCard, PillButton
 from ui.components.cards import FeaturedOpportunityCard
 
 
@@ -54,19 +55,26 @@ class HomePage(QWidget):
         scroll.setWidget(content)
 
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(48, 56, 48, 0)
-        content_layout.setSpacing(56)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(64)
         content_layout.setAlignment(Qt.AlignTop)
 
-        content_layout.addLayout(self._build_hero())
+        content_layout.addWidget(self._build_hero())
+
+        body = QWidget()
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(48, 0, 48, 0)
+        body_layout.setSpacing(64)
 
         self._how_it_works_section = self._build_how_it_works()
-        content_layout.addWidget(self._how_it_works_section)
+        body_layout.addWidget(self._how_it_works_section)
 
-        content_layout.addLayout(self._build_pathways())
+        body_layout.addLayout(self._build_pathways())
 
         self._opportunities_section = self._build_featured_opportunities()
-        content_layout.addWidget(self._opportunities_section)
+        body_layout.addWidget(self._opportunities_section)
+
+        content_layout.addWidget(body)
 
         content_layout.addWidget(
             Footer(
@@ -78,30 +86,38 @@ class HomePage(QWidget):
 
     # ---------- sections ----------
 
-    def _build_hero(self) -> QVBoxLayout:
-        hero = QVBoxLayout()
-        hero.setSpacing(16)
-        hero.setAlignment(Qt.AlignHCenter)
+    def _build_hero(self) -> QWidget:
+        panel = QWidget()
+        panel.setObjectName("HeroPanel")
+        panel.setAttribute(Qt.WA_StyledBackground, True)
+
+        row = QHBoxLayout(panel)
+        row.setContentsMargins(48, 72, 48, 72)
+        row.setSpacing(48)
+
+        text_col = QVBoxLayout()
+        text_col.setSpacing(16)
+
+        eyebrow = QLabel("VOLUNTEER MANAGEMENT, REIMAGINED")
+        eyebrow.setObjectName("HeroEyebrow")
+        text_col.addWidget(eyebrow)
 
         heading = QLabel("Your Time. Their Mission. Our Community.")
         heading.setObjectName("HeroHeading")
-        heading.setAlignment(Qt.AlignCenter)
         heading.setWordWrap(True)
-        hero.addWidget(heading)
+        text_col.addWidget(heading)
 
         subheading = QLabel(
             "Discover meaningful volunteer opportunities, empower local organizations, "
             "and turn everyday actions into lasting community impact."
         )
         subheading.setObjectName("HeroSubheading")
-        subheading.setAlignment(Qt.AlignCenter)
         subheading.setWordWrap(True)
-        subheading.setMaximumWidth(700)
-        hero.addWidget(subheading, 0, Qt.AlignHCenter)
+        subheading.setMaximumWidth(520)
+        text_col.addWidget(subheading)
 
         buttons = QHBoxLayout()
         buttons.setSpacing(16)
-        buttons.setAlignment(Qt.AlignCenter)
 
         find_btn = PillButton("Find Opportunities", variant="primary")
         find_btn.clicked.connect(lambda: self.go_signup_as.emit("volunteer"))
@@ -110,15 +126,32 @@ class HomePage(QWidget):
         give_btn = PillButton("Give Opportunities", variant="secondary")
         give_btn.clicked.connect(lambda: self.go_signup_as.emit("org_admin"))
         buttons.addWidget(give_btn)
+        buttons.addStretch()
 
-        hero.addSpacing(8)
-        hero.addLayout(buttons)
-        return hero
+        text_col.addSpacing(8)
+        text_col.addLayout(buttons)
+        text_col.addStretch()
+
+        row.addLayout(text_col, stretch=3)
+
+        visual = LivingImpactVisual()
+        visual_wrapper = QVBoxLayout()
+        visual_wrapper.addStretch()
+        visual_wrapper.addWidget(visual)
+        visual_wrapper.addStretch()
+        row.addLayout(visual_wrapper, stretch=2)
+
+        return panel
 
     def _build_how_it_works(self) -> QWidget:
         section = QWidget()
         layout = QVBoxLayout(section)
         layout.setSpacing(24)
+
+        eyebrow = QLabel("THE PROCESS")
+        eyebrow.setObjectName("SectionEyebrow")
+        eyebrow.setAlignment(Qt.AlignCenter)
+        layout.addWidget(eyebrow)
 
         title = QLabel("How It Works")
         title.setObjectName("SectionHeading")
@@ -129,12 +162,12 @@ class HomePage(QWidget):
         steps.setSpacing(24)
 
         step_copy = [
-            ("1. Discover or Create Opportunities", "Volunteers browse causes they care about; organizations publish the help they need."),
-            ("2. Connect with Your Community", "Applications, approvals, and schedules keep volunteers and organizations in sync."),
-            ("3. Serve and Make an Impact", "Verified hours and achievements turn service into a lasting record of impact."),
+            ("1", "Discover or Create Opportunities", "Volunteers browse causes they care about; organizations publish the help they need."),
+            ("2", "Connect with Your Community", "Applications, approvals, and schedules keep volunteers and organizations in sync."),
+            ("3", "Serve and Make an Impact", "Verified hours and achievements turn service into a lasting record of impact."),
         ]
-        for title_text, body_text in step_copy:
-            steps.addWidget(self._build_info_card(title_text, body_text))
+        for number, title_text, body_text in step_copy:
+            steps.addWidget(self._build_step_card(number, title_text, body_text))
 
         layout.addLayout(steps)
         return section
@@ -168,13 +201,18 @@ class HomePage(QWidget):
         layout = QVBoxLayout(section)
         layout.setSpacing(24)
 
+        eyebrow = QLabel("OPEN RIGHT NOW")
+        eyebrow.setObjectName("SectionEyebrow")
+        eyebrow.setAlignment(Qt.AlignCenter)
+        layout.addWidget(eyebrow)
+
         title = QLabel("Featured Community Opportunities")
         title.setObjectName("SectionHeading")
         title.setAlignment(Qt.AlignCenter)
         layout.addWidget(title)
 
         subtitle = QLabel("A preview of the kinds of opportunities you'll find on ServeSync.")
-        subtitle.setObjectName("CardBody")
+        subtitle.setObjectName("SectionSubheading")
         subtitle.setAlignment(Qt.AlignCenter)
         layout.addWidget(subtitle)
 
@@ -193,13 +231,18 @@ class HomePage(QWidget):
         layout.addLayout(grid)
         return section
 
-    def _build_info_card(self, title_text: str, body_text: str) -> QFrame:
-        from ui.components import Card
-
+    def _build_step_card(self, number: str, title_text: str, body_text: str) -> Card:
         card = Card()
         layout = QVBoxLayout(card)
         layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(8)
+        layout.setSpacing(10)
+
+        badge = QLabel(number)
+        badge.setObjectName("SidebarMark")
+        badge.setFixedSize(32, 32)
+        badge.setAttribute(Qt.WA_StyledBackground, True)
+        badge.setAlignment(Qt.AlignCenter)
+        layout.addWidget(badge)
 
         title = QLabel(title_text)
         title.setObjectName("CardTitle")

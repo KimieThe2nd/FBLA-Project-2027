@@ -219,10 +219,8 @@ for the full phase-by-phase detail:
 - Automatic waitlist promotion doesn't push an immediate notification to
   the promoted volunteer (they see it next time they check their
   applications or schedule).
-- No dedicated Settings / Organization Settings page beyond what Profile
-  and the global theme toggle already cover.
-- Opportunity search/filtering is keyword-only - no dedicated date/
-  location/skill filter controls.
+- Opportunity search/filtering is keyword + category only - no dedicated
+  date/location/skill filter controls.
 - Single-user desktop app; concurrent-access safety was not a design goal
   or tested scenario.
 - Large-dataset and multi-session app-restart durability were not

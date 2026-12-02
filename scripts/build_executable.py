@@ -9,11 +9,12 @@ Run:
     py -3 scripts/build_executable.py
 
 The result is dist/ServeSync.exe (or dist/ServeSync on macOS/Linux).
-styles/style_template.qss is bundled as read-only data (it's loaded by
-path at runtime); data/*.json is NOT bundled - core/paths.py makes every
-repository write next to the executable instead of into PyInstaller's
-temporary extraction folder, so user data persists between runs of the
-built executable the same way it does for `py -3 main.py`.
+styles/style_template.qss and assets/fonts/Inter.ttf are bundled as
+read-only data (both are loaded by path at runtime); data/*.json is NOT
+bundled - core/paths.py makes every repository write next to the
+executable instead of into PyInstaller's temporary extraction folder, so
+user data persists between runs of the built executable the same way it
+does for `py -3 main.py`.
 """
 
 import os
@@ -40,6 +41,7 @@ def main() -> None:
         "--windowed",
         "--noconfirm",
         f"--add-data=styles/style_template.qss{SEP}styles",
+        f"--add-data=assets/fonts/Inter.ttf{SEP}assets/fonts",
         os.path.join(PROJECT_ROOT, "main.py"),
     ]
     print("Running:", " ".join(command))

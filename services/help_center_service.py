@@ -88,7 +88,7 @@ TOPICS: tuple[HelpTopic, ...] = (
     HelpTopic(
         "theme",
         "How do I switch between light and dark mode?",
-        "Click the Dark Mode / Light Mode button in the toolbar at the top of the window. Your choice is remembered next time you open ServeSync.",
+        "Click the sun/moon icon near the bottom of the sidebar. Your choice is remembered next time you open ServeSync.",
         ("volunteer", "org_admin"),
         ("theme", "dark mode", "light mode", "appearance", "color"),
     ),

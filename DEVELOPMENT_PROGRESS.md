@@ -341,9 +341,90 @@ FBLA_DEMO_GUIDE.md   seven-minute presentation flow for judges
 
 All nine phases have been implemented and tested to the scope described
 above. Every explicit scope cut (no manual check-in/out editor, no PDF
-export, no notification on automatic waitlist promotion, no dedicated
-Settings page, large-dataset/multi-restart stress testing not separately
-done) is named in this document rather than hidden. The natural next
-increment, if this continued past the competition, would be the manual
-check-in/out time editor and a Settings page for anything Profile doesn't
-already cover.
+export, no notification on automatic waitlist promotion,
+large-dataset/multi-restart stress testing not separately done) is named
+in this document rather than hidden. A dedicated Settings page, listed
+below as a scope cut for most of this project's life, has since been
+built (see "Settings page" below). The natural next increment, if this
+continued past the competition, would be the manual check-in/out time
+editor.
+
+## Settings page
+
+Built after the UI/UX redesign (not part of it - this adds real, new
+functionality, not visual-only changes). One `SettingsPage`
+(`ui/pages/settings_page.py`) is shared by both dashboards, since none of
+its content is role-specific:
+
+- **Appearance**: Dark Mode and Reduced Motion toggles. Both actually
+  live at the application level (shared `QApplication` stylesheet, both
+  dashboards' sidebar icons), so this page only requests the change via
+  `theme_toggle_requested`/`motion_toggle_requested` signals that bubble
+  up to `MainWindow`, which still owns the real toggle logic - exactly
+  like the sidebar's own theme/motion buttons already did. The page
+  re-reads `PreferencesService` after every toggle (including one made
+  elsewhere, via `MainWindow._update_shell_toggle_icons()`) so its
+  display never drifts from the real state.
+- **Notifications**: a Toast Notifications toggle, backed by a new
+  `PreferencesService.get/set_show_toasts()` preference and a module-level
+  `ui/components/toast.py` switch (`is_toasts_enabled()`/
+  `set_toasts_enabled()`, mirroring the existing reduced-motion pattern
+  in `motion.py`). `show_toast()` is a no-op while disabled.
+- **Account & Security**: displays the signed-in email and a change-password
+  form, wired to a new `AuthService.change_password()` method (verifies
+  the current password, validates and confirms the new one, then
+  persists via `UserRepository.update()`).
+
+Both sidebars' "Settings" items are enabled now (previously
+`enabled=False` placeholders routing to `ComingSoonPage`).
+
+## UI/UX redesign
+
+After the nine functional phases shipped, the interface was redesigned
+for visual quality without touching business logic, auth, or JSON
+storage. Same stack (PySide6/QSS/JSON), new design system:
+
+- `styles/theme.py` + `styles/style_template.qss`: new dark/light token
+  palettes (`${token}` substitution), rewritten QSS covering every
+  component below.
+- `core/fonts.py`: bundles Inter (`assets/fonts/Inter.ttf`) so the app
+  never falls back to the platform's default UI font.
+- `ui/components/`: `motion.py` (hover elevation via
+  `QGraphicsDropShadowEffect`, page fade-in), `icon_glyph.py`
+  (hand-drawn QPainter icon set, no icon-pack dependency),
+  `circular_progress.py`, `avatar.py`, `toast.py`, `topbar.py`,
+  `role_selector.py`, `living_impact.py` (animated node-network visual).
+- Three original visual signatures: the Living Impact node network
+  (homepage/auth), the redesigned Impact Passport (circular hours ring +
+  achievement badges + timeline, `volunteer_dashboard.py`), and the
+  Community Pulse command center (stat row + priority pie chart +
+  color-coded staffing bars, `org_dashboard.py`).
+- Reduced-motion toggle (`PreferencesService.get/set_reduced_motion`,
+  `ui/components/motion.py`'s `is_motion_enabled()`), theme toggle, and
+  collapsible sidebar all live as icon buttons in the sidebar footer
+  (the old toolbar was removed).
+- `QScrollArea`'s implicit viewport widget needed an explicit QSS rule
+  (`QScrollArea > QWidget > QWidget { background: transparent; }`) to
+  pick up ancestor backgrounds instead of Qt's default palette fill -
+  worth knowing if a future scrollable page looks washed-out gray.
+- `fade_in()` (`ui/components/motion.py`) now removes its
+  `QGraphicsOpacityEffect` once the animation finishes instead of leaving
+  it attached permanently. Leaving it attached, combined with a
+  descendant widget that has its own `QGraphicsDropShadowEffect` (any
+  hover-elevated row or button via `apply_hover_elevation`), made Qt
+  render that descendant far outside its real layout position after the
+  page's first fade-in - a real, reproducible bug, not a rendering
+  artifact. Worth remembering if a widget ever again appears to "float"
+  away from its layout: check for nested `QGraphicsEffect`s first.
+- List rows across both dashboards (`OpportunityRow`, `ApplicationRow`,
+  `PulseRow`) now get a subtle hover elevation via a shared `_row_frame()`
+  helper in each page module. Explore Opportunities and Organization
+  Opportunities have category/status filter chips; My Applications and
+  organization Applications group rows into sections by status; the
+  Volunteers list shows an `Avatar` per row; Volunteer Hours and both
+  Overview pages gained small charts (`ui/components/charts.py`).
+- Verified consistent, unclipped rendering at 1366x768 and 1440x900.
+
+`scripts/build_executable.py` bundles `assets/fonts/Inter.ttf` alongside
+the existing QSS data file for PyInstaller builds. All 107 tests still
+pass; the redesign is visual/structural only.

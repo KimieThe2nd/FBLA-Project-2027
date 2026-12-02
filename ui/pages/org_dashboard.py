@@ -1,25 +1,26 @@
 """Organization dashboard: sidebar navigation over Overview, Opportunities,
 Applications, Volunteers, Calendar, Attendance, Community Pulse, Volunteer
-Insights, Analytics, Reports, Notifications, and Help Center - all
-computed from real stored records. Sections that depend on later phases
-(Organization Settings) route to an honest "coming soon" page rather than
-faking data.
+Insights, Analytics, Reports, Notifications, Help Center, and Organization
+Settings - all computed from real stored records.
 
 Global search (Ctrl+K) searches this organization's own opportunities and
 jumps to the Opportunities tab."""
 
+import os
 from collections import defaultdict
 from datetime import date
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QComboBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QProgressBar,
     QScrollArea,
     QStackedWidget,
     QTextEdit,
@@ -35,22 +36,58 @@ from repositories.user_repository import UserRepository
 from services.analytics_service import AnalyticsService
 from services.application_service import ApplicationService
 from services.attendance_service import AttendanceService
+from services.auth_service import AuthService
 from services.community_pulse_service import CommunityPulseService
 from services.help_center_service import HelpCenterService
 from services.notification_service import NotificationService
 from services.opportunity_service import OpportunityService
+from services.preferences_service import PreferencesService
 from services.report_service import ORG_REPORT_TYPES, ReportService
 from services.volunteer_insights_service import VolunteerInsightsService
-from ui.components import CalendarView, ComingSoonPage, LabeledInput, PillButton, Sidebar, SidebarItem, StatCard
+from styles.theme import tokens
+from ui.components import (
+    Avatar,
+    CalendarView,
+    LabeledInput,
+    PillButton,
+    Sidebar,
+    SidebarItem,
+    StatCard,
+    TopBar,
+    apply_hover_elevation,
+    fade_in,
+    show_toast,
+)
 from ui.components.charts import build_bar_chart, build_line_chart, build_pie_chart
 from ui.dialogs.global_search_dialog import GlobalSearchDialog
 from ui.dialogs.opportunity_dialog import OpportunityDialog
 from ui.pages.help_center_page import HelpCenterPage
 from ui.pages.notifications_page import NotificationsPage
+from ui.pages.settings_page import SettingsPage
 
-_SOON_SECTIONS = [
-    ("org_settings", "Organization Settings", "Phase 8"),
+_APPLICATION_SECTION_ORDER = [
+    (ApplicationStatus.PENDING, "Pending"),
+    (ApplicationStatus.APPROVED, "Approved"),
+    (ApplicationStatus.WAITLISTED, "Waitlisted"),
+    (ApplicationStatus.REJECTED, "Rejected"),
+    (ApplicationStatus.WITHDRAWN, "Withdrawn"),
 ]
+
+_PAGE_TITLES = {
+    "overview": ("Overview", ""),
+    "opportunities": ("Opportunities", "Create, publish, and manage your listings"),
+    "applications": ("Applications", "Approve, waitlist, or reject applicants"),
+    "volunteers": ("Volunteers", "Everyone confirmed for one of your opportunities"),
+    "calendar": ("Calendar", "Your organization's scheduled events"),
+    "attendance": ("Attendance", "Mark presence and verify service hours"),
+    "community_pulse": ("Community Pulse", "Which events most need volunteers right now"),
+    "insights": ("Volunteer Insights", "Participation trends across your opportunities"),
+    "analytics": ("Analytics", "Filterable metrics and charts"),
+    "reports": ("Reports", "Export CSV or text summaries"),
+    "notifications": ("Notifications", ""),
+    "help": ("Help Center", "Search for answers or replay the welcome walkthrough"),
+    "org_settings": ("Organization Settings", "Appearance, notifications, and account security"),
+}
 
 _REPORT_TYPE_LABELS = {
     "summary": "Summary",
@@ -74,10 +111,22 @@ def _status_badge(text: str, status_value: str) -> QLabel:
     return badge
 
 
+def _row_frame(object_name: str) -> QFrame:
+    """A list-row QFrame with the standard styled background and a subtle
+    hover elevation, shared by every row-builder in this file."""
+    row = QFrame()
+    row.setObjectName(object_name)
+    row.setAttribute(Qt.WA_StyledBackground, True)
+    apply_hover_elevation(row, color=tokens()["border"], max_blur=14)
+    return row
+
+
 class OrganizationDashboard(QWidget):
     go_profile = Signal()
     log_out = Signal()
     show_onboarding = Signal()
+    theme_toggle_requested = Signal()
+    motion_toggle_requested = Signal()
 
     def __init__(
         self,
@@ -90,6 +139,8 @@ class OrganizationDashboard(QWidget):
         report_service: ReportService | None = None,
         help_center_service: HelpCenterService | None = None,
         notification_service: NotificationService | None = None,
+        auth_service: AuthService | None = None,
+        preferences_service: PreferencesService | None = None,
         user_repository: UserRepository | None = None,
         parent=None,
     ):
@@ -103,6 +154,8 @@ class OrganizationDashboard(QWidget):
         self._reports = report_service or ReportService()
         self._help = help_center_service or HelpCenterService()
         self._notifications = notification_service or NotificationService()
+        self._auth = auth_service or AuthService()
+        self._preferences = preferences_service or PreferencesService()
         self._users = user_repository or UserRepository()
         self._user: User | None = None
         self._current_key = "overview"
@@ -112,20 +165,21 @@ class OrganizationDashboard(QWidget):
         layout.setSpacing(0)
 
         items = [
-            SidebarItem("overview", "Overview"),
-            SidebarItem("opportunities", "Opportunities"),
-            SidebarItem("applications", "Applications"),
-            SidebarItem("volunteers", "Volunteers"),
-            SidebarItem("calendar", "Calendar"),
-            SidebarItem("attendance", "Attendance"),
-            SidebarItem("community_pulse", "Community Pulse"),
-            SidebarItem("insights", "Volunteer Insights"),
-            SidebarItem("analytics", "Analytics"),
-            SidebarItem("reports", "Reports"),
-            SidebarItem("notifications", "Notifications"),
-            SidebarItem("help", "Help Center"),
-            SidebarItem("profile", "Profile"),
-        ] + [SidebarItem(key, label, enabled=False) for key, label, _phase in _SOON_SECTIONS]
+            SidebarItem("overview", "Overview", icon="overview"),
+            SidebarItem("opportunities", "Opportunities", icon="opportunities"),
+            SidebarItem("applications", "Applications", icon="applications"),
+            SidebarItem("volunteers", "Volunteers", icon="people"),
+            SidebarItem("calendar", "Calendar", icon="calendar"),
+            SidebarItem("attendance", "Attendance", icon="attendance"),
+            SidebarItem("community_pulse", "Community Pulse", icon="pulse"),
+            SidebarItem("insights", "Volunteer Insights", icon="insights"),
+            SidebarItem("analytics", "Analytics", icon="chart"),
+            SidebarItem("reports", "Reports", icon="report"),
+            SidebarItem("notifications", "Notifications", icon="bell"),
+            SidebarItem("help", "Help Center", icon="help"),
+            SidebarItem("profile", "Profile", icon="profile"),
+            SidebarItem("org_settings", "Organization Settings", icon="settings"),
+        ]
 
         self.sidebar = Sidebar("Organization Dashboard", items, on_log_out=self.log_out.emit)
         self.sidebar.item_selected.connect(self._handle_sidebar_selection)
@@ -138,7 +192,14 @@ class OrganizationDashboard(QWidget):
         content_wrapper.setAttribute(Qt.WA_StyledBackground, True)
         content_layout = QVBoxLayout(content_wrapper)
         content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
         layout.addWidget(content_wrapper, stretch=1)
+
+        self.topbar = TopBar()
+        self.topbar.search_requested.connect(self._open_global_search)
+        self.topbar.notifications_requested.connect(lambda: self._navigate("notifications"))
+        self.topbar.avatar_requested.connect(self.go_profile.emit)
+        content_layout.addWidget(self.topbar)
 
         self.content_stack = QStackedWidget()
         content_layout.addWidget(self.content_stack)
@@ -156,21 +217,33 @@ class OrganizationDashboard(QWidget):
         self._register_page("reports", self._build_reports_page())
         self.notifications_page = NotificationsPage(notification_service=self._notifications)
         self.notifications_page.unread_count_changed.connect(lambda count: self.sidebar.set_badge("notifications", count))
+        self.notifications_page.unread_count_changed.connect(self.topbar.set_unread_count)
         self._register_page("notifications", self.notifications_page)
         help_page = HelpCenterPage("org_admin", help_service=self._help)
         help_page.replay_onboarding_requested.connect(self.show_onboarding.emit)
         self._register_page("help", help_page)
-        for key, label, phase in _SOON_SECTIONS:
-            self._register_page(key, ComingSoonPage(label, phase))
+        self.settings_page = SettingsPage(auth_service=self._auth, preferences_service=self._preferences)
+        self.settings_page.theme_toggle_requested.connect(self.theme_toggle_requested.emit)
+        self.settings_page.motion_toggle_requested.connect(self.motion_toggle_requested.emit)
+        self._register_page("org_settings", self.settings_page)
 
         self.sidebar.select("overview")
         self.content_stack.setCurrentWidget(self._pages["overview"])
+        title, subtitle = _PAGE_TITLES["overview"]
+        self.topbar.set_title(title, subtitle)
 
     def _register_page(self, key: str, widget: QWidget) -> None:
         self._pages[key] = widget
         self.content_stack.addWidget(widget)
 
     # ---------- navigation ----------
+
+    def _navigate(self, key: str) -> None:
+        """Programmatic navigation (quick-action buttons, the top bar's
+        bell/avatar) - keeps the sidebar's checked state in sync, unlike
+        calling _handle_sidebar_selection directly."""
+        self.sidebar.select(key)
+        self._handle_sidebar_selection(key)
 
     def _handle_sidebar_selection(self, key: str) -> None:
         if key == "profile":
@@ -180,6 +253,9 @@ class OrganizationDashboard(QWidget):
 
         self._current_key = key
         self.content_stack.setCurrentWidget(self._pages[key])
+        fade_in(self._pages[key])
+        title, subtitle = _PAGE_TITLES.get(key, (key.title(), ""))
+        self.topbar.set_title(title, subtitle)
         if key == "overview":
             self._refresh_overview()
         elif key == "opportunities":
@@ -202,6 +278,8 @@ class OrganizationDashboard(QWidget):
             self._refresh_report_category_options()
         elif key == "notifications":
             self.notifications_page.refresh()
+        elif key == "org_settings":
+            self.settings_page.refresh()
 
     # ---------- public API ----------
 
@@ -209,8 +287,13 @@ class OrganizationDashboard(QWidget):
         self._user = user
         self._current_key = "overview"
         self.sidebar.select("overview")
+        self.sidebar.set_user(user.display_name, "Organization Admin")
+        self.topbar.set_user(user.display_name)
+        title, subtitle = _PAGE_TITLES["overview"]
+        self.topbar.set_title(title, subtitle)
         self.content_stack.setCurrentWidget(self._pages["overview"])
         self.notifications_page.set_user(user)
+        self.settings_page.set_user(user)
         self._refresh_overview()
 
     # ---------- global search ----------
@@ -233,7 +316,7 @@ class OrganizationDashboard(QWidget):
 
         dialog = GlobalSearchDialog("Search your opportunities...", search, parent=self)
         if dialog.exec() and dialog.selected_payload is not None:
-            self._handle_sidebar_selection("opportunities")
+            self._navigate("opportunities")
 
     # ---------- Overview ----------
 
@@ -257,10 +340,42 @@ class OrganizationDashboard(QWidget):
         create_btn.clicked.connect(self._handle_create_opportunity)
         actions_row.addWidget(create_btn)
         applications_btn = PillButton("Review Applications", variant="secondary")
-        applications_btn.clicked.connect(lambda: self._handle_sidebar_selection("applications"))
+        applications_btn.clicked.connect(lambda: self._navigate("applications"))
         actions_row.addWidget(applications_btn)
         actions_row.addStretch()
         layout.addLayout(actions_row)
+
+        insights_row = QHBoxLayout()
+        insights_row.setSpacing(24)
+        layout.addLayout(insights_row)
+
+        staffing_frame = QFrame()
+        staffing_frame.setObjectName("Card")
+        staffing_frame.setAttribute(Qt.WA_StyledBackground, True)
+        staffing_col = QVBoxLayout(staffing_frame)
+        staffing_col.setContentsMargins(20, 18, 20, 18)
+        staffing_col.setSpacing(10)
+        staffing_header = QHBoxLayout()
+        staffing_title = QLabel("Staffing Overview")
+        staffing_title.setObjectName("SectionHeading")
+        staffing_header.addWidget(staffing_title)
+        staffing_header.addStretch()
+        view_pulse_btn = PillButton("View Community Pulse", variant="link")
+        view_pulse_btn.clicked.connect(lambda: self._navigate("community_pulse"))
+        staffing_header.addWidget(view_pulse_btn)
+        staffing_col.addLayout(staffing_header)
+        self._overview_staffing_layout = QVBoxLayout()
+        self._overview_staffing_layout.setSpacing(8)
+        staffing_col.addLayout(self._overview_staffing_layout)
+        insights_row.addWidget(staffing_frame, 1)
+
+        chart_frame = QFrame()
+        chart_frame.setObjectName("Card")
+        chart_frame.setAttribute(Qt.WA_StyledBackground, True)
+        chart_frame.setFixedWidth(320)
+        self._overview_chart_layout = QVBoxLayout(chart_frame)
+        self._overview_chart_layout.setContentsMargins(16, 16, 16, 16)
+        insights_row.addWidget(chart_frame)
 
         activity_title = QLabel("Recent Applications")
         activity_title.setObjectName("SectionHeading")
@@ -285,6 +400,9 @@ class OrganizationDashboard(QWidget):
         today = date.today().isoformat()
         upcoming = [o for o in published if o.event_date >= today]
         pending = sum(1 for a in applications if a.status == ApplicationStatus.PENDING)
+        approved = sum(1 for a in applications if a.status == ApplicationStatus.APPROVED)
+        waitlisted = sum(1 for a in applications if a.status == ApplicationStatus.WAITLISTED)
+        rejected = sum(1 for a in applications if a.status == ApplicationStatus.REJECTED)
         active_volunteers = {a.volunteer_user_id for a in applications if a.status == ApplicationStatus.APPROVED}
 
         _clear_layout(self._stats_row)
@@ -293,6 +411,44 @@ class OrganizationDashboard(QWidget):
         self._stats_row.addWidget(StatCard("Upcoming Events", len(upcoming)))
         self._stats_row.addWidget(StatCard("Pending Applications", pending))
         self._stats_row.addWidget(StatCard("Verified Hours", self._attendance.verified_hours_for_organization(self._user.user_id)))
+
+        _clear_layout(self._overview_staffing_layout)
+        insights = self._pulse.staffing_insights(self._user.user_id)
+        for insight in insights[:3]:
+            priority_value = insight.priority_label.lower()
+            row = _row_frame("PulseRow")
+            row.setProperty("priority", priority_value)
+            row_layout = QVBoxLayout(row)
+            row_layout.setContentsMargins(14, 10, 14, 10)
+            row_layout.setSpacing(6)
+
+            header = QHBoxLayout()
+            title_label = QLabel(insight.opportunity.title)
+            title_label.setObjectName("CardBody")
+            header.addWidget(title_label)
+            header.addStretch()
+            header.addWidget(_status_badge(insight.priority_label, priority_value))
+            row_layout.addLayout(header)
+
+            bar = QProgressBar()
+            bar.setObjectName("PulseBar")
+            bar.setProperty("priority", priority_value)
+            bar.setTextVisible(False)
+            bar.setRange(0, insight.opportunity.capacity)
+            bar.setValue(insight.opportunity.capacity - insight.remaining)
+            row_layout.addWidget(bar)
+
+            self._overview_staffing_layout.addWidget(row)
+        if not insights:
+            self._overview_staffing_layout.addWidget(self._empty_label("No published opportunities currently need more volunteers."))
+
+        _clear_layout(self._overview_chart_layout)
+        self._overview_chart_layout.addWidget(
+            build_pie_chart(
+                "Applications",
+                [("Pending", pending), ("Approved", approved), ("Waitlisted", waitlisted), ("Rejected", rejected)],
+            )
+        )
 
         _clear_layout(self._recent_applications_layout)
         for application in applications[-5:][::-1]:
@@ -318,6 +474,21 @@ class OrganizationDashboard(QWidget):
         header.addWidget(create_btn)
         layout.addLayout(header)
 
+        self._opportunities_status_filter = "All"
+        filter_row = QHBoxLayout()
+        filter_row.setSpacing(8)
+        self._opportunities_filter_group = QButtonGroup(page)
+        self._opportunities_filter_group.setExclusive(True)
+        for label in ["All", "Draft", "Published", "Cancelled"]:
+            chip = PillButton(label, variant="toggle")
+            chip.setCheckable(True)
+            chip.setChecked(label == "All")
+            chip.clicked.connect(lambda _=False, c=label: self._set_opportunities_status_filter(c))
+            self._opportunities_filter_group.addButton(chip)
+            filter_row.addWidget(chip)
+        filter_row.addStretch()
+        layout.addLayout(filter_row)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
@@ -331,10 +502,18 @@ class OrganizationDashboard(QWidget):
 
         return page
 
+    def _set_opportunities_status_filter(self, status: str) -> None:
+        self._opportunities_status_filter = status
+        self._refresh_opportunities()
+
     def _refresh_opportunities(self) -> None:
         if self._user is None:
             return
         opportunities = self._opportunities.list_by_organization(self._user.user_id)
+        if self._opportunities_status_filter != "All":
+            opportunities = [
+                o for o in opportunities if o.status.value.title() == self._opportunities_status_filter
+            ]
         _clear_layout(self._opportunities_list_layout)
         for opportunity in opportunities:
             self._opportunities_list_layout.addWidget(self._build_opportunity_row(opportunity))
@@ -342,9 +521,7 @@ class OrganizationDashboard(QWidget):
             self._opportunities_list_layout.addWidget(self._empty_label("You haven't created any opportunities yet."))
 
     def _build_opportunity_row(self, opportunity: Opportunity) -> QFrame:
-        row = QFrame()
-        row.setObjectName("OpportunityRow")
-        row.setAttribute(Qt.WA_StyledBackground, True)
+        row = _row_frame("OpportunityRow")
         layout = QVBoxLayout(row)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(4)
@@ -399,7 +576,7 @@ class OrganizationDashboard(QWidget):
         if dialog.exec():
             self._refresh_opportunities()
             self._refresh_overview()
-            self._handle_sidebar_selection("opportunities")
+            self._navigate("opportunities")
 
     def _handle_edit_opportunity(self, opportunity: Opportunity) -> None:
         dialog = OpportunityDialog(self._user, self._opportunities, opportunity=opportunity, parent=self)
@@ -466,17 +643,22 @@ class OrganizationDashboard(QWidget):
     def _refresh_applications(self) -> None:
         if self._user is None:
             return
-        applications = self._applications.list_for_organization(self._user.user_id)
+        applications = list(reversed(self._applications.list_for_organization(self._user.user_id)))
         _clear_layout(self._applications_list_layout)
-        for application in reversed(applications):
-            self._applications_list_layout.addWidget(self._build_application_row(application, show_actions=True))
+        for status, section_label in _APPLICATION_SECTION_ORDER:
+            section_applications = [a for a in applications if a.status == status]
+            if not section_applications:
+                continue
+            heading = QLabel(f"{section_label} ({len(section_applications)})")
+            heading.setObjectName("SectionHeading")
+            self._applications_list_layout.addWidget(heading)
+            for application in section_applications:
+                self._applications_list_layout.addWidget(self._build_application_row(application, show_actions=True))
         if not applications:
             self._applications_list_layout.addWidget(self._empty_label("No one has applied to your opportunities yet."))
 
     def _build_application_row(self, application: Application, show_actions: bool = False) -> QFrame:
-        row = QFrame()
-        row.setObjectName("ApplicationRow")
-        row.setAttribute(Qt.WA_StyledBackground, True)
+        row = _row_frame("ApplicationRow")
         layout = QVBoxLayout(row)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(4)
@@ -524,6 +706,8 @@ class OrganizationDashboard(QWidget):
             return
         if "warning" in message.lower():
             QMessageBox.information(self, "Application Approved", message)
+        else:
+            show_toast(self.window(), "Application approved.")
         self._notify_volunteer(application, "Application Approved", lambda title: f'You\'re confirmed for "{title}".')
         self._refresh_applications()
         self._refresh_overview()
@@ -601,20 +785,23 @@ class OrganizationDashboard(QWidget):
             self._volunteers_list_layout.addWidget(self._empty_label("No approved volunteers yet."))
 
     def _build_volunteer_row(self, volunteer_id: str, applications: list[Application]) -> QFrame:
-        row = QFrame()
-        row.setObjectName("ApplicationRow")
-        row.setAttribute(Qt.WA_StyledBackground, True)
-        layout = QVBoxLayout(row)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(4)
+        row = _row_frame("ApplicationRow")
+        outer = QHBoxLayout(row)
+        outer.setContentsMargins(16, 14, 16, 14)
+        outer.setSpacing(14)
 
         volunteer = self._users.get_by_id(volunteer_id)
         name = volunteer.display_name if volunteer else "Unknown Volunteer"
         email = volunteer.email if volunteer else ""
 
+        outer.addWidget(Avatar(name, size=40), 0, Qt.AlignTop)
+
+        text_col = QVBoxLayout()
+        text_col.setSpacing(4)
+
         title_label = QLabel(f"{name} ({email})")
         title_label.setObjectName("CardTitle")
-        layout.addWidget(title_label)
+        text_col.addWidget(title_label)
 
         titles = []
         for application in applications:
@@ -624,7 +811,13 @@ class OrganizationDashboard(QWidget):
         confirmed = QLabel("Confirmed for: " + "; ".join(titles))
         confirmed.setObjectName("CardBody")
         confirmed.setWordWrap(True)
-        layout.addWidget(confirmed)
+        text_col.addWidget(confirmed)
+
+        outer.addLayout(text_col, 1)
+
+        verified_hours = self._attendance.verified_hours(volunteer_id)
+        hours_badge = _status_badge(f"{verified_hours}h verified", "approved")
+        outer.addWidget(hours_badge, 0, Qt.AlignTop)
 
         return row
 
@@ -736,9 +929,7 @@ class OrganizationDashboard(QWidget):
             self._attendance_list_layout.addWidget(self._empty_label("No approved volunteers to mark attendance for yet."))
 
     def _build_attendance_row(self, application: Application) -> QFrame:
-        row = QFrame()
-        row.setObjectName("ApplicationRow")
-        row.setAttribute(Qt.WA_StyledBackground, True)
+        row = _row_frame("ApplicationRow")
         layout = QVBoxLayout(row)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(4)
@@ -807,6 +998,7 @@ class OrganizationDashboard(QWidget):
                 f'{record.hours} hours for "{opportunity.title}" have been verified.',
                 "hours",
             )
+        show_toast(self.window(), f"Verified {record.hours} hours.")
         self._refresh_attendance()
         self._refresh_overview()
 
@@ -816,7 +1008,7 @@ class OrganizationDashboard(QWidget):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(40, 36, 40, 36)
-        layout.setSpacing(16)
+        layout.setSpacing(20)
 
         title = QLabel("Community Pulse")
         title.setObjectName("DashboardPageTitle")
@@ -830,10 +1022,26 @@ class OrganizationDashboard(QWidget):
         subtitle.setWordWrap(True)
         layout.addWidget(subtitle)
 
+        self._pulse_stats_row = QHBoxLayout()
+        self._pulse_stats_row.setSpacing(16)
+        layout.addLayout(self._pulse_stats_row)
+
+        body = QHBoxLayout()
+        body.setSpacing(24)
+        layout.addLayout(body, 1)
+
+        chart_frame = QFrame()
+        chart_frame.setObjectName("Card")
+        chart_frame.setAttribute(Qt.WA_StyledBackground, True)
+        chart_frame.setFixedWidth(340)
+        self._pulse_chart_layout = QVBoxLayout(chart_frame)
+        self._pulse_chart_layout.setContentsMargins(16, 16, 16, 16)
+        body.addWidget(chart_frame)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        layout.addWidget(scroll)
+        body.addWidget(scroll, 1)
         container = QWidget()
         scroll.setWidget(container)
         self._pulse_list_layout = QVBoxLayout(container)
@@ -846,22 +1054,52 @@ class OrganizationDashboard(QWidget):
         if self._user is None:
             return
         insights = self._pulse.staffing_insights(self._user.user_id)
+
+        high = sum(1 for i in insights if i.priority_label == "High")
+        medium = sum(1 for i in insights if i.priority_label == "Medium")
+        low = sum(1 for i in insights if i.priority_label == "Low")
+        volunteers_needed = sum(i.remaining for i in insights)
+        most_urgent = min(insights, key=lambda i: i.days_until_event) if insights else None
+
+        _clear_layout(self._pulse_stats_row)
+        self._pulse_stats_row.addWidget(StatCard("Needs Attention", len(insights)))
+        self._pulse_stats_row.addWidget(StatCard("High Priority", high))
+        self._pulse_stats_row.addWidget(StatCard("Volunteers Still Needed", volunteers_needed))
+        if most_urgent is not None:
+            urgent_value = "Today" if most_urgent.days_until_event == 0 else f"{most_urgent.days_until_event}d"
+            self._pulse_stats_row.addWidget(StatCard("Most Urgent", urgent_value, most_urgent.opportunity.title))
+        else:
+            self._pulse_stats_row.addWidget(StatCard("Most Urgent", "—"))
+
+        _clear_layout(self._pulse_chart_layout)
+        self._pulse_chart_layout.addWidget(
+            build_pie_chart("By Priority", [("High", high), ("Medium", medium), ("Low", low)])
+        )
+
         _clear_layout(self._pulse_list_layout)
         for insight in insights:
-            row = QFrame()
-            row.setObjectName("OpportunityRow")
-            row.setAttribute(Qt.WA_StyledBackground, True)
+            priority_value = insight.priority_label.lower()
+            row = _row_frame("PulseRow")
+            row.setProperty("priority", priority_value)
             row_layout = QVBoxLayout(row)
-            row_layout.setContentsMargins(16, 14, 16, 14)
-            row_layout.setSpacing(4)
+            row_layout.setContentsMargins(18, 14, 18, 14)
+            row_layout.setSpacing(8)
 
             header = QHBoxLayout()
             title_label = QLabel(insight.opportunity.title)
             title_label.setObjectName("CardTitle")
             header.addWidget(title_label)
             header.addStretch()
-            header.addWidget(_status_badge(f"{insight.priority_label} Priority ({insight.priority_score})", insight.priority_label.lower()))
+            header.addWidget(_status_badge(f"{insight.priority_label} Priority ({insight.priority_score})", priority_value))
             row_layout.addLayout(header)
+
+            bar = QProgressBar()
+            bar.setObjectName("PulseBar")
+            bar.setProperty("priority", priority_value)
+            bar.setTextVisible(False)
+            bar.setRange(0, insight.opportunity.capacity)
+            bar.setValue(insight.opportunity.capacity - insight.remaining)
+            row_layout.addWidget(bar)
 
             explanation = QLabel(insight.explanation)
             explanation.setObjectName("CardBody")
@@ -1146,7 +1384,7 @@ class OrganizationDashboard(QWidget):
         csv_text = self._reports.organization_csv(self._user, report_type, start_date, end_date, category)
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(csv_text)
-        QMessageBox.information(self, "Exported", f"Report saved to:\n{path}")
+        show_toast(self.window(), f"Saved to {os.path.basename(path)}")
 
     def _handle_export_report_text(self) -> None:
         if self._user is None:
@@ -1158,7 +1396,7 @@ class OrganizationDashboard(QWidget):
         text = self._reports.organization_text_summary(self._user, start_date, end_date, category)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
-        QMessageBox.information(self, "Exported", f"Report saved to:\n{path}")
+        show_toast(self.window(), f"Saved to {os.path.basename(path)}")
 
     # ---------- helpers ----------
 

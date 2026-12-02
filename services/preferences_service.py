@@ -11,7 +11,7 @@ from core.paths import app_data_dir
 DATA_DIR = app_data_dir()
 PREFERENCES_FILE = os.path.join(DATA_DIR, "preferences.json")
 
-_DEFAULTS = {"theme": Theme.LIGHT.value, "onboarding_seen": {}}
+_DEFAULTS = {"theme": Theme.LIGHT.value, "onboarding_seen": {}, "reduced_motion": False, "show_toasts": True}
 
 
 class PreferencesService:
@@ -37,4 +37,22 @@ class PreferencesService:
     def mark_onboarding_seen(self, role: AccountType) -> None:
         data = read_json(self._path, dict(_DEFAULTS))
         data.setdefault("onboarding_seen", {})[role.value] = True
+        write_json_atomic(self._path, data)
+
+    def get_reduced_motion(self) -> bool:
+        data = read_json(self._path, dict(_DEFAULTS))
+        return bool(data.get("reduced_motion", False))
+
+    def set_reduced_motion(self, reduced: bool) -> None:
+        data = read_json(self._path, dict(_DEFAULTS))
+        data["reduced_motion"] = reduced
+        write_json_atomic(self._path, data)
+
+    def get_show_toasts(self) -> bool:
+        data = read_json(self._path, dict(_DEFAULTS))
+        return bool(data.get("show_toasts", True))
+
+    def set_show_toasts(self, show: bool) -> None:
+        data = read_json(self._path, dict(_DEFAULTS))
+        data["show_toasts"] = show
         write_json_atomic(self._path, data)
