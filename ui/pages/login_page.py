@@ -1,37 +1,33 @@
 """Login page. The account-type toggle is shown for context only - once
 authenticated, the role stored on the account (not the toggle) determines
-which welcome page is shown."""
+which experience is shown."""
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMessageBox,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QVBoxLayout, QWidget
 
-from data.auth import login
-from ui.components import Card, PillButton
+from core.enums import AccountType
+from models.user import User
+from services.auth_service import AuthService
+from ui.components import Card, LabeledInput, PasswordField, PillButton
 
 
 class LoginPage(QWidget):
-    login_succeeded = Signal(dict)
+    login_succeeded = Signal(object)  # User
     go_signup = Signal()
     go_home = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, auth_service: AuthService | None = None, parent=None):
         super().__init__(parent)
+        self._auth = auth_service or AuthService()
         self.setObjectName("AuthPage")
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self._selected_type = "volunteer"
+        self._selected_type = AccountType.VOLUNTEER
 
         outer = QVBoxLayout(self)
         outer.setAlignment(Qt.AlignCenter)
 
         card = Card()
-        card.setFixedWidth(420)
+        card.setFixedWidth(440)
         form = QVBoxLayout(card)
         form.setContentsMargins(40, 40, 40, 40)
         form.setSpacing(16)
@@ -43,18 +39,19 @@ class LoginPage(QWidget):
 
         form.addLayout(self._build_type_toggle())
 
-        self.email_input = QLineEdit()
-        self.email_input.setPlaceholderText("Email")
+        self.email_input = LabeledInput("Email", "you@example.com")
         form.addWidget(self.email_input)
 
-        self.password_input = QLineEdit()
-        self.password_input.setPlaceholderText("Password")
-        self.password_input.setEchoMode(QLineEdit.Password)
+        self.password_input = PasswordField("Password")
         form.addWidget(self.password_input)
 
         login_btn = PillButton("Log In", variant="primary")
+        login_btn.setDefault(True)
         login_btn.clicked.connect(self._handle_login)
         form.addWidget(login_btn)
+
+        self.email_input.field.returnPressed.connect(self._handle_login)
+        self.password_input.field.returnPressed.connect(self._handle_login)
 
         signup_link = PillButton("Don't have an account? Sign up", variant="link")
         signup_link.clicked.connect(self.go_signup.emit)
@@ -73,39 +70,36 @@ class LoginPage(QWidget):
         self.volunteer_btn = PillButton("Volunteer", variant="toggle")
         self.volunteer_btn.setCheckable(True)
         self.volunteer_btn.setChecked(True)
-        self.volunteer_btn.clicked.connect(lambda: self._set_type("volunteer"))
+        self.volunteer_btn.clicked.connect(lambda: self._set_type(AccountType.VOLUNTEER))
 
         self.org_btn = PillButton("Organization Admin", variant="toggle")
         self.org_btn.setCheckable(True)
-        self.org_btn.clicked.connect(lambda: self._set_type("org_admin"))
+        self.org_btn.clicked.connect(lambda: self._set_type(AccountType.ORG_ADMIN))
 
         row.addWidget(self.volunteer_btn)
         row.addWidget(self.org_btn)
         return row
 
-    def _set_type(self, account_type: str) -> None:
+    def _set_type(self, account_type: AccountType) -> None:
         self._selected_type = account_type
-        self.volunteer_btn.setChecked(account_type == "volunteer")
-        self.org_btn.setChecked(account_type == "org_admin")
+        self.volunteer_btn.setChecked(account_type == AccountType.VOLUNTEER)
+        self.org_btn.setChecked(account_type == AccountType.ORG_ADMIN)
 
     def _handle_login(self) -> None:
-        success, message, user = login(self.email_input.text(), self.password_input.text())
+        success, message, user = self._auth.login(self.email_input.text(), self.password_input.text())
         if not success:
             QMessageBox.warning(self, "Login Failed", message)
             return
 
-        if user["account_type"] != self._selected_type:
+        if user.account_type != self._selected_type:
             # Permissions always come from the stored role, not the toggle -
             # just let the user know we're logging them in under their real role.
+            role_label = "an Organization Admin" if user.account_type == AccountType.ORG_ADMIN else "a Volunteer"
             QMessageBox.information(
-                self,
-                "Logged In",
-                f"This account is registered as "
-                f"{'an Organization Admin' if user['account_type'] == 'org_admin' else 'a Volunteer'}. "
-                "Signing you in with that role.",
+                self, "Logged In", f"This account is registered as {role_label}. Signing you in with that role."
             )
 
-        self.password_input.clear()
+        self.reset_form()
         self.login_succeeded.emit(user)
 
     def reset_form(self) -> None:

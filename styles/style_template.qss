@@ -1,0 +1,339 @@
+/* ServeSync theme template - tokens substituted by styles/theme.py */
+
+* {
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+QMainWindow, QWidget#AuthPage, QWidget#HomeContent, QScrollArea {
+    background-color: ${bg};
+}
+
+QLabel {
+    color: ${text_primary};
+    background: transparent;
+}
+
+/* ---------- Nav bar ---------- */
+
+QWidget#NavBar {
+    background-color: ${nav_bg};
+}
+
+QLabel#Logo {
+    color: ${on_navy};
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* ---------- Footer ---------- */
+
+QWidget#Footer {
+    background-color: ${nav_bg};
+}
+
+QLabel#FooterText, QLabel#FooterBrand {
+    color: ${text_muted};
+    font-size: 12px;
+}
+
+QLabel#FooterBrand {
+    color: ${on_navy};
+    font-weight: 700;
+    font-size: 15px;
+}
+
+/* ---------- Headings / text roles ---------- */
+
+QLabel#HeroHeading {
+    color: ${text_primary};
+    font-size: 36px;
+    font-weight: 800;
+}
+
+QLabel#HeroSubheading {
+    color: ${text_secondary};
+    font-size: 15px;
+}
+
+QLabel#SectionHeading {
+    color: ${text_primary};
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel#FormHeading {
+    color: ${text_primary};
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#RoleBadge {
+    color: ${teal};
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel#FieldLabel {
+    color: ${text_secondary};
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QLabel#CardTitle {
+    color: ${text_primary};
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel#CardBody {
+    color: ${text_secondary};
+    font-size: 13px;
+}
+
+QLabel#CardMeta {
+    color: ${text_muted};
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QLabel#ErrorText {
+    color: ${error};
+    font-size: 12px;
+}
+
+/* ---------- Cards ---------- */
+
+QFrame#Card, QFrame#PathwayCard, QFrame#FeaturedCard, QFrame#StatCard {
+    background-color: ${surface};
+    border: 1px solid ${border};
+    border-radius: 16px;
+}
+
+QFrame#PathwayCard[active="true"] {
+    border: 1px solid ${teal};
+}
+
+QLabel#StatValue {
+    color: ${text_primary};
+    font-size: 28px;
+    font-weight: 800;
+}
+
+QLabel#StatLabel {
+    color: ${text_secondary};
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ---------- Dashboard shell ---------- */
+
+QFrame#Sidebar {
+    background-color: ${surface};
+    border-right: 1px solid ${border};
+}
+
+QLabel#SidebarHeader {
+    color: ${text_primary};
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QWidget#DashboardContent {
+    background-color: ${bg};
+}
+
+QLabel#DashboardPageTitle {
+    color: ${text_primary};
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QFrame#ApplicationRow, QFrame#OpportunityRow {
+    background-color: ${surface};
+    border: 1px solid ${border};
+    border-radius: 12px;
+}
+
+QLabel#StatusBadge[status="pending"] {
+    color: ${warning};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="approved"] {
+    color: ${success};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="rejected"] {
+    color: ${error};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="waitlisted"], QLabel#StatusBadge[status="draft"] {
+    color: ${text_muted};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="withdrawn"], QLabel#StatusBadge[status="cancelled"] {
+    color: ${text_muted};
+    font-weight: 700;
+    text-decoration: line-through;
+}
+
+QLabel#StatusBadge[status="published"] {
+    color: ${teal};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="high"] {
+    color: ${error};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="medium"] {
+    color: ${warning};
+    font-weight: 700;
+}
+
+QLabel#StatusBadge[status="low"] {
+    color: ${success};
+    font-weight: 700;
+}
+
+QFrame#AchievementCard[earned="true"] {
+    background-color: ${surface};
+    border: 1px solid ${teal};
+    border-radius: 16px;
+}
+
+QFrame#AchievementCard[earned="false"] {
+    background-color: ${surface_alt};
+    border: 1px solid ${border};
+    border-radius: 16px;
+}
+
+/* ---------- Buttons ---------- */
+
+QPushButton[variant="primary"] {
+    background-color: ${teal};
+    color: ${on_teal};
+    border: none;
+    border-radius: 20px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton[variant="primary"]:hover {
+    background-color: ${teal_hover};
+}
+
+QPushButton[variant="primary"]:pressed {
+    background-color: ${teal_pressed};
+}
+
+QPushButton[variant="secondary"] {
+    background-color: transparent;
+    color: ${text_primary};
+    border: 2px solid ${text_primary};
+    border-radius: 20px;
+    padding: 9px 23px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton[variant="secondary"]:hover {
+    background-color: ${text_primary};
+    color: ${surface};
+}
+
+QPushButton[variant="ghost"] {
+    background-color: ${surface_alt};
+    color: ${text_primary};
+    border: 1px solid ${border};
+    border-radius: 16px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QPushButton[variant="ghost"]:hover {
+    background-color: ${border};
+}
+
+QPushButton[variant="link"] {
+    background-color: transparent;
+    color: ${on_navy};
+    border: none;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QWidget#AuthPage QPushButton[variant="link"], QWidget#HomeContent QPushButton[variant="link"] {
+    color: ${teal};
+}
+
+QPushButton[variant="link"]:hover {
+    color: ${coral};
+}
+
+QPushButton[variant="toggle"] {
+    background-color: ${surface_alt};
+    color: ${text_secondary};
+    border: 1px solid ${border};
+    border-radius: 18px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton[variant="toggle"]:checked {
+    background-color: ${navy};
+    color: ${on_navy};
+    border: 1px solid ${navy};
+}
+
+QPushButton[variant="sidebar"] {
+    background-color: transparent;
+    color: ${text_secondary};
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+}
+
+QPushButton[variant="sidebar"]:hover {
+    background-color: ${surface_alt};
+}
+
+QPushButton[variant="sidebar"]:checked {
+    background-color: ${surface_alt};
+    color: ${teal};
+}
+
+/* ---------- Inputs ---------- */
+
+QLineEdit, QTextEdit {
+    background-color: ${input_bg};
+    border: 1px solid ${border};
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: ${text_primary};
+}
+
+QLineEdit:focus, QTextEdit:focus {
+    border: 1px solid ${teal};
+}
+
+QPushButton:focus {
+    outline: none;
+    border: 2px solid ${teal};
+}
+
+QScrollArea {
+    border: none;
+}

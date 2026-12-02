@@ -7,4 +7,16 @@ __pycache__
 
 # Local account data (generated at runtime, never committed)
 data/users.json
-data/users.json.corrupted-*
+data/opportunities.json
+data/applications.json
+data/attendance.json
+data/notifications.json
+data/preferences.json
+data/*.corrupted-*
+.pytest_cache
+
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec

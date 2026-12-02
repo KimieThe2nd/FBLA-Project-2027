@@ -6,9 +6,10 @@ RUN THIS FILE ONLY TO START THE APPLICATION. DONT RUN ANY OTHER FILE (or else th
 
 # Imports
 import sys
-from ui.main_window import MainWindow
-from PySide6.QtGui import QIcon
+
 from PySide6.QtWidgets import QApplication
+
+from ui.main_window import MainWindow
 
 
 # Main app start

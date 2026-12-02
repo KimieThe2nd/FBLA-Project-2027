@@ -1,40 +1,171 @@
 """Top-level window: hosts every page in a QStackedWidget so navigation
-never opens a new window, and wires up the signals each page emits."""
+never opens a new window, applies the active theme, and wires up the
+signals each page emits.
 
-import os
+All repositories and services are constructed once here and shared across
+pages, so every page reads and writes the same JSON-backed store."""
 
-from PySide6.QtWidgets import QMainWindow, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QStackedWidget, QToolBar
 
-from ui.homepage import HomePage
-from ui.login_page import LoginPage
-from ui.signup_page import SignupPage
-from ui.welcome_page import WelcomePage
-
-STYLE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "styles", "style.qss")
+from core.enums import AccountType, Theme
+from models.user import User
+from repositories.application_repository import ApplicationRepository
+from repositories.attendance_repository import AttendanceRepository
+from repositories.notification_repository import NotificationRepository
+from repositories.opportunity_repository import OpportunityRepository
+from repositories.user_repository import UserRepository
+from services.achievement_service import AchievementService
+from services.analytics_service import AnalyticsService
+from services.application_service import ApplicationService
+from services.attendance_service import AttendanceService
+from services.auth_service import AuthService
+from services.community_pulse_service import CommunityPulseService
+from services.help_center_service import HelpCenterService
+from services.impact_match_service import ImpactMatchService
+from services.impact_passport_service import ImpactPassportService
+from services.notification_service import NotificationService
+from services.opportunity_service import OpportunityService
+from services.preferences_service import PreferencesService
+from services.profile_service import ProfileService
+from services.report_service import ReportService
+from services.volunteer_insights_service import VolunteerInsightsService
+from styles.theme import build_stylesheet
+from ui.components.buttons import PillButton
+from ui.dialogs.onboarding_dialog import OnboardingDialog
+from ui.pages.homepage import HomePage
+from ui.pages.login_page import LoginPage
+from ui.pages.org_dashboard import OrganizationDashboard
+from ui.pages.profile_page import ProfilePage
+from ui.pages.signup_page import SignupPage
+from ui.pages.volunteer_dashboard import VolunteerDashboard
 
 
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("ServeSync")
-        self.resize(1100, 720)
-        self.current_user: dict | None = None
+        self.resize(1200, 800)
+        self.setMinimumSize(900, 600)
+        self.current_user: User | None = None
 
-        self._load_styles()
+        # Shared data layer
+        self._user_repo = UserRepository()
+        self._opportunity_repo = OpportunityRepository()
+        self._application_repo = ApplicationRepository()
+        self._attendance_repo = AttendanceRepository()
+
+        self._auth = AuthService(repository=self._user_repo)
+        self._profiles = ProfileService(repository=self._user_repo)
+        self._opportunities = OpportunityService(repository=self._opportunity_repo)
+        self._applications = ApplicationService(
+            application_repository=self._application_repo, opportunity_repository=self._opportunity_repo
+        )
+        self._attendance = AttendanceService(
+            attendance_repository=self._attendance_repo,
+            application_repository=self._application_repo,
+            opportunity_repository=self._opportunity_repo,
+        )
+        self._impact_match = ImpactMatchService(opportunity_service=self._opportunities)
+        self._achievements = AchievementService(
+            attendance_repository=self._attendance_repo, opportunity_repository=self._opportunity_repo
+        )
+        self._passports = ImpactPassportService(
+            attendance_service=self._attendance,
+            opportunity_service=self._opportunities,
+            user_repository=self._user_repo,
+            achievement_service=self._achievements,
+        )
+        self._help_center = HelpCenterService()
+        self._community_pulse = CommunityPulseService(
+            opportunity_service=self._opportunities, application_service=self._applications
+        )
+        self._volunteer_insights = VolunteerInsightsService(
+            opportunity_service=self._opportunities, application_service=self._applications, attendance_service=self._attendance
+        )
+        self._analytics = AnalyticsService(
+            opportunity_service=self._opportunities, application_service=self._applications, attendance_service=self._attendance
+        )
+        self._reports = ReportService(
+            analytics_service=self._analytics,
+            opportunity_service=self._opportunities,
+            application_service=self._applications,
+            attendance_service=self._attendance,
+            user_repository=self._user_repo,
+        )
+        self._notification_repo = NotificationRepository()
+        self._notifications = NotificationService(repository=self._notification_repo)
+
+        self._preferences = PreferencesService()
+        self._theme = self._preferences.get_theme()
+        self._build_theme_toolbar()
+        self.apply_theme(self._theme)
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
         self.home_page = HomePage()
-        self.login_page = LoginPage()
-        self.signup_page = SignupPage()
-        self.welcome_page = WelcomePage()
+        self.login_page = LoginPage(auth_service=self._auth)
+        self.signup_page = SignupPage(auth_service=self._auth)
+        self.profile_page = ProfilePage(profile_service=self._profiles)
+        self.volunteer_dashboard = VolunteerDashboard(
+            opportunity_service=self._opportunities,
+            application_service=self._applications,
+            attendance_service=self._attendance,
+            impact_match_service=self._impact_match,
+            achievement_service=self._achievements,
+            impact_passport_service=self._passports,
+            help_center_service=self._help_center,
+            report_service=self._reports,
+            notification_service=self._notifications,
+            user_repository=self._user_repo,
+        )
+        self.organization_dashboard = OrganizationDashboard(
+            opportunity_service=self._opportunities,
+            application_service=self._applications,
+            attendance_service=self._attendance,
+            community_pulse_service=self._community_pulse,
+            volunteer_insights_service=self._volunteer_insights,
+            analytics_service=self._analytics,
+            report_service=self._reports,
+            help_center_service=self._help_center,
+            notification_service=self._notifications,
+            user_repository=self._user_repo,
+        )
 
-        for page in (self.home_page, self.login_page, self.signup_page, self.welcome_page):
+        for page in (
+            self.home_page,
+            self.login_page,
+            self.signup_page,
+            self.profile_page,
+            self.volunteer_dashboard,
+            self.organization_dashboard,
+        ):
             self.stack.addWidget(page)
 
         self._connect_signals()
         self.stack.setCurrentWidget(self.home_page)
+
+    def _build_theme_toolbar(self) -> None:
+        toolbar = QToolBar("Appearance")
+        toolbar.setMovable(False)
+        self.addToolBar(toolbar)
+
+        self.theme_btn = PillButton("", variant="ghost")
+        self.theme_btn.clicked.connect(self._toggle_theme)
+        toolbar.addWidget(self.theme_btn)
+        self._update_theme_button_label()
+
+    def _update_theme_button_label(self) -> None:
+        self.theme_btn.setText("Dark Mode" if self._theme == Theme.LIGHT else "Light Mode")
+
+    def _toggle_theme(self) -> None:
+        self._theme = Theme.DARK if self._theme == Theme.LIGHT else Theme.LIGHT
+        self._preferences.set_theme(self._theme)
+        self.apply_theme(self._theme)
+        self._update_theme_button_label()
+
+    def apply_theme(self, theme: Theme) -> None:
+        self.setStyleSheet(build_stylesheet(theme))
 
     def _connect_signals(self) -> None:
         self.home_page.go_login.connect(self._show_login)
@@ -49,7 +180,15 @@ class MainWindow(QMainWindow):
         self.signup_page.go_home.connect(self._show_home)
         self.signup_page.signup_succeeded.connect(self._handle_authenticated)
 
-        self.welcome_page.log_out.connect(self._handle_logout)
+        self.profile_page.go_back.connect(self._show_current_dashboard)
+        self.profile_page.saved.connect(self._handle_profile_saved)
+
+        self.volunteer_dashboard.go_profile.connect(self._show_profile)
+        self.volunteer_dashboard.log_out.connect(self._handle_logout)
+        self.volunteer_dashboard.show_onboarding.connect(lambda: self._show_onboarding(AccountType.VOLUNTEER))
+        self.organization_dashboard.go_profile.connect(self._show_profile)
+        self.organization_dashboard.log_out.connect(self._handle_logout)
+        self.organization_dashboard.show_onboarding.connect(lambda: self._show_onboarding(AccountType.ORG_ADMIN))
 
     def _show_home(self) -> None:
         self.stack.setCurrentWidget(self.home_page)
@@ -65,21 +204,36 @@ class MainWindow(QMainWindow):
         self.signup_page.set_account_type(account_type)
         self.stack.setCurrentWidget(self.signup_page)
 
-    def _handle_authenticated(self, user: dict) -> None:
+    def _dashboard_for(self, user: User):
+        return self.volunteer_dashboard if user.account_type == AccountType.VOLUNTEER else self.organization_dashboard
+
+    def _show_current_dashboard(self) -> None:
+        if self.current_user is None:
+            self._show_home()
+            return
+        dashboard = self._dashboard_for(self.current_user)
+        dashboard.set_user(self.current_user)
+        self.stack.setCurrentWidget(dashboard)
+
+    def _show_profile(self) -> None:
+        if self.current_user is not None:
+            self.profile_page.load_user(self.current_user)
+        self.stack.setCurrentWidget(self.profile_page)
+
+    def _handle_authenticated(self, user: User) -> None:
         self.current_user = user
-        self.welcome_page.set_user(user)
-        self.stack.setCurrentWidget(self.welcome_page)
+        self._show_current_dashboard()
+        if not self._preferences.has_seen_onboarding(user.account_type):
+            self._show_onboarding(user.account_type)
+            self._preferences.mark_onboarding_seen(user.account_type)
+
+    def _show_onboarding(self, role: AccountType) -> None:
+        OnboardingDialog(role.value, parent=self).exec()
+
+    def _handle_profile_saved(self, user: User) -> None:
+        self.current_user = user
+        self._show_current_dashboard()
 
     def _handle_logout(self) -> None:
         self.current_user = None
         self._show_home()
-
-    def _load_styles(self) -> None:
-        if os.path.exists(STYLE_PATH):
-            try:
-                with open(STYLE_PATH, "r", encoding="utf-8") as fh:
-                    self.setStyleSheet(fh.read())
-            except OSError:
-                self.setStyleSheet("")
-        else:
-            self.setStyleSheet("")

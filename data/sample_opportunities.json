@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Weekend Food Distribution",
+    "organization": "Community Food Network",
+    "category": "Hunger Relief",
+    "location": "Riverside Community Center"
+  },
+  {
+    "title": "Neighborhood Cleanup",
+    "organization": "Green Coast Initiative",
+    "category": "Environment",
+    "location": "Lakeside Park"
+  },
+  {
+    "title": "Elementary School Tutoring",
+    "organization": "Bright Futures Tutoring",
+    "category": "Education",
+    "location": "Maple Street Elementary"
+  },
+  {
+    "title": "Animal Shelter Assistance",
+    "organization": "Paws & Care Rescue",
+    "category": "Animal Welfare",
+    "location": "Paws & Care Shelter"
+  }
+]
