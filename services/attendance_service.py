@@ -70,6 +70,9 @@ class AttendanceService:
 
         record.status = status
         if status == AttendanceStatus.PRESENT:
+            # Check-in/out times are the opportunity's own scheduled start/
+            # end, not a real clock reading - there's no manual time editor
+            # yet, so this is what keeps hours always derivable and valid.
             record.check_in_time = f"{opportunity.event_date}T{opportunity.start_time}:00"
             record.check_out_time = f"{opportunity.event_date}T{opportunity.end_time}:00"
             record.hours = _hours_between(opportunity.start_time, opportunity.end_time)

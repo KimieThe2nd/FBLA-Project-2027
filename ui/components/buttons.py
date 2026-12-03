@@ -33,3 +33,10 @@ class PillButton(QPushButton):
         should_elevate = elevated if elevated is not None else variant in ("primary", "secondary")
         if should_elevate:
             apply_hover_elevation(self, color=tokens()["accent"], max_blur=20)
+
+    # Note for anyone touching this button's background: calling
+    # .setStyleSheet() on ANY ancestor of a PillButton after the app-wide
+    # stylesheet is already applied can silently strip this button's
+    # QSS-driven background (the variant property above stops resolving to
+    # a color). Use setAutoFillBackground()/palettes on ancestors instead -
+    # see the QScrollArea fix in style_template.qss for the full story.

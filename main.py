@@ -21,6 +21,8 @@ def main() -> None:
     app = QApplication(sys.argv)
 
     # Load the bundled Inter font and make it the app-wide default
+    # (must happen before MainWindow is built - widgets pick up the
+    # application font at construction time, not retroactively)
     family = load_app_font()
     app.setFont(QFont(family, 10))
 

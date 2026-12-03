@@ -51,6 +51,9 @@ class AchievementService:
             if record.verified_at:
                 try:
                     verified_dt = datetime.fromisoformat(record.verified_at)
+                    # (iso_year, iso_week), not just the week number - week 1
+                    # of two different years would otherwise collide and
+                    # under-count distinct weeks near a year boundary.
                     iso = verified_dt.isocalendar()
                     weeks.add((iso[0], iso[1]))
                 except ValueError:

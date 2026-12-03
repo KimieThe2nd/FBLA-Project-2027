@@ -166,6 +166,8 @@ class ApplicationService:
         if remaining <= 0:
             return None
 
+        # Sorted oldest-first so [0] is the longest-waiting applicant - the
+        # FIFO promotion rule promised in this module's docstring.
         waitlisted = sorted(
             (a for a in self._applications.list_by_opportunity(opportunity_id) if a.status == ApplicationStatus.WAITLISTED),
             key=lambda a: a.applied_at,
@@ -180,6 +182,10 @@ class ApplicationService:
         return promoted
 
     def _require_decision_rights(self, organization: User, application: Application):
+        # This is the actual enforcement point for "volunteers can't approve
+        # their own applications" - it re-checks the real account_type
+        # rather than trusting that the caller only reached here through an
+        # org-admin screen.
         if organization.account_type != AccountType.ORG_ADMIN:
             raise PermissionDenied("Only organization accounts can decide on applications.")
         opportunity = self._opportunities.get_by_id(application.opportunity_id)

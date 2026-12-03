@@ -2,6 +2,9 @@
 
 import re
 
+
+# Deliberately loose (not full RFC 5322) - this only needs to catch obvious
+# typos in a signup form, not reject every technically-invalid address.
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 6
 

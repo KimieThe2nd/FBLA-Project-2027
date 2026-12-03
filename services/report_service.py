@@ -149,7 +149,12 @@ class ReportService:
             ["Title", "Organization", "Category", "Location", "Event Date", "Start Time", "End Time", "Capacity", "Spots Remaining"]
         )
         for opportunity in opportunities:
+            # The organization account could theoretically be deleted after
+            # the opportunity was posted, so this is never assumed present.
             organization = self._users.get_by_id(opportunity.organization_user_id)
+            # Spots remaining counts only approved applications (pending and
+            # waitlisted volunteers haven't actually taken a seat yet), so
+            # this can't just be capacity minus len(applications).
             remaining = self._applications.remaining_capacity(opportunity.opportunity_id)
             writer.writerow(
                 [

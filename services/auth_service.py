@@ -59,6 +59,9 @@ class AuthService:
         if not current_password or not new_password or not confirm_password:
             return False, "Please fill out every field."
 
+        # Re-verifying the current password here (not just trusting that the
+        # caller is already logged in) means a shared/unlocked computer can't
+        # be used to silently take over an account by changing its password.
         if not verify_password(current_password, user.password_hash, user.salt):
             return False, "Current password is incorrect."
 

@@ -15,7 +15,7 @@ import sys
 def app_root_dir() -> str:
     """The directory that data/ lives under: next to the executable when
     frozen (PyInstaller), otherwise the project root."""
-    if getattr(sys, "frozen", False):
+    if getattr(sys, "frozen", False):  # set by PyInstaller, not plain Python
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

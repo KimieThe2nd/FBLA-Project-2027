@@ -41,6 +41,10 @@ class _RoleCard(QFrame):
     def set_selected(self, selected: bool) -> None:
         self.setProperty("selected", "true" if selected else "false")
         self._icon.set_color(tokens()["accent"] if selected else tokens()["text_secondary"])
+        # Qt only evaluates a QSS dynamic-property selector (here,
+        # RoleCard[selected="true"]) once, when the widget is first styled -
+        # changing the property afterward needs this unpolish/polish pair to
+        # force Qt to re-match the stylesheet against the new value.
         self.style().unpolish(self)
         self.style().polish(self)
 

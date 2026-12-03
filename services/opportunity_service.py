@@ -129,6 +129,8 @@ class OpportunityService:
 
     def publish(self, organization: User, opportunity: Opportunity) -> tuple[bool, str]:
         self._require_ownership(organization, opportunity)
+        # CANCELLED is terminal - there's no path back to draft/published,
+        # so a cancelled listing can't be accidentally resurrected.
         if opportunity.status == OpportunityStatus.CANCELLED:
             return False, "A cancelled opportunity cannot be published."
         opportunity.status = OpportunityStatus.PUBLISHED

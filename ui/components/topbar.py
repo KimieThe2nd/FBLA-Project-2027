@@ -76,6 +76,9 @@ class TopBar(QWidget):
         avatar_layout = QHBoxLayout(self.avatar_btn)
         avatar_layout.setContentsMargins(4, 4, 4, 4)
         self._avatar = Avatar("?", size=32)
+        # Without this, clicks land on the Avatar child widget instead of
+        # bubbling up to avatar_btn (the actual QPushButton), and the
+        # button never fires.
         self._avatar.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         avatar_layout.addWidget(self._avatar)
         apply_hover_elevation(self.avatar_btn, color=tokens()["accent"], max_blur=16)

@@ -19,4 +19,7 @@ def hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]
 
 def verify_password(password: str, password_hash: str, salt_hex: str) -> bool:
     candidate_hash, _ = hash_password(password, salt_hex=salt_hex)
+    # Plain == (not hmac.compare_digest) is fine here: this is a local
+    # single-user desktop app, not a network-facing auth endpoint, so
+    # there's no remote attacker in a position to measure comparison timing.
     return candidate_hash == password_hash

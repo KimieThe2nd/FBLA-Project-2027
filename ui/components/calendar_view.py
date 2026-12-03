@@ -28,6 +28,11 @@ class CalendarView(QWidget):
             self.calendar.setDateTextFormat(qdate, blank)
         self._highlighted = []
 
+        # Fixed colors, not theme tokens: QCalendarWidget's date formats are
+        # native Qt internals outside the QSS cascade, and this doesn't get
+        # recomputed on theme toggle - so these need to read fine on both a
+        # light and a dark calendar background at once, not just the active
+        # theme at construction time.
         highlight_format = QTextCharFormat()
         highlight_format.setBackground(QColor("#15998C"))
         highlight_format.setForeground(QColor("#FFFFFF"))

@@ -362,6 +362,11 @@ QFrame#Toast[kind="info"] {
 
 /* ---------- Status badges ---------- */
 
+/* One shared "status" property drives every badge color in the app - not
+   just application/opportunity statuses but Community Pulse's High/Medium/
+   Low priority labels too, each reusing whichever existing color best fits
+   its urgency (high=error red, medium=warning amber, low=success green)
+   instead of inventing a second parallel color set. */
 QLabel#StatusBadge {
     font-size: 11.5px;
     font-weight: 700;

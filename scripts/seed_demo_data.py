@@ -66,6 +66,9 @@ def seed() -> None:
         attendance_repository=attendance_repo, application_repository=application_repo, opportunity_repository=opportunity_repo
     )
 
+    # Bail out instead of seeding on top of a previous run: signup_* would
+    # just reject the duplicate emails anyway, but failing fast with a clear
+    # message is less confusing than a wall of "! Skipped" lines below.
     existing_demo = [u for u in user_repo.all() if u.email.endswith(DEMO_EMAIL_SUFFIX)]
     if existing_demo:
         print(f"Found {len(existing_demo)} existing demo accounts - run with --reset first if you want a clean reseed.")

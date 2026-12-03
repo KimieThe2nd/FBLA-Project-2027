@@ -68,10 +68,17 @@ class NotificationsPage(QWidget):
             empty.setObjectName("CardBody")
             self._list_layout.addWidget(empty)
 
+        # Emitted on every refresh (not just after mark-read) so the
+        # sidebar badge and topbar bell dot stay correct even when the
+        # change that affected the count happened elsewhere, e.g. a new
+        # notification arriving from an action on another page.
         self.unread_count_changed.emit(self._notifications.unread_count(self._user.user_id))
 
     def _build_row(self, notification: Notification) -> QFrame:
         row = QFrame()
+        # Reuses the two existing row styles to signal read/unread (read =
+        # the quieter ApplicationRow look, unread = the more prominent
+        # OpportunityRow look) instead of introducing a third QSS variant.
         row.setObjectName("ApplicationRow" if notification.read else "OpportunityRow")
         row.setAttribute(Qt.WA_StyledBackground, True)
         layout = QVBoxLayout(row)

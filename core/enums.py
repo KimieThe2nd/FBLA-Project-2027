@@ -2,6 +2,10 @@
 
 from enum import Enum
 
+# Each enum subclasses str so its .value round-trips through json.dump/load
+# without a custom encoder, and so `status == "approved"` works directly -
+# useful since repositories store these as plain JSON string fields.
+
 
 class AccountType(str, Enum):
     VOLUNTEER = "volunteer"

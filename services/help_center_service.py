@@ -108,6 +108,9 @@ class HelpCenterService:
         query_words = query.split()
         scored = []
         for topic in candidates:
+            # Keyword hits are weighted double a plain question-word match,
+            # since a topic's keywords were hand-picked to mean "this is
+            # really about that topic" rather than incidental word overlap.
             score = 0
             score += sum(2 for kw in topic.keywords if kw in query)
             score += sum(1 for word in query_words if word in topic.question.lower())

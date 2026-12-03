@@ -127,6 +127,8 @@ class AnalyticsService:
 
     def _event_completion_rate(self, opportunities, attendance) -> float | None:
         today = date.today().isoformat()
+        # Only past, published events count - a draft or cancelled event was
+        # never meant to happen, and a future event hasn't had the chance to.
         past_published = [o for o in opportunities if o.status == OpportunityStatus.PUBLISHED and o.event_date < today]
         if not past_published:
             return None
@@ -139,6 +141,9 @@ class AnalyticsService:
         if not relevant:
             return 0.0
         approved_by_opportunity = Counter(a.opportunity_id for a in approved_applications)
+        # Capped at 1.0: an opportunity that somehow ended up over capacity
+        # (e.g. capacity was lowered after approvals) shouldn't be able to
+        # drag the average above 100% "efficient".
         fill_rates = [min(1.0, approved_by_opportunity.get(o.opportunity_id, 0) / o.capacity) for o in relevant]
         return round(sum(fill_rates) / len(fill_rates), 2)
 

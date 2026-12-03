@@ -61,6 +61,10 @@ def _chart_view(chart: QChart) -> QChartView:
     view = QChartView(chart)
     view.setRenderHint(QPainter.Antialiasing)
     view.setMinimumHeight(260)
+    # Safe to use setStyleSheet() here specifically because QChartView is
+    # always a leaf widget with no PillButton/QSS-variant descendants - the
+    # ancestor-stylesheet cascade issue documented in buttons.py doesn't
+    # apply when there's nothing further down the tree to break.
     view.setStyleSheet("background: transparent; border: none;")
     return view
 

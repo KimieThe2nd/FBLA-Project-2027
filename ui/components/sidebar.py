@@ -83,6 +83,9 @@ class Sidebar(QFrame):
 
         header_row = QHBoxLayout()
         header_row.setSpacing(8)
+        # objectName + QSS (not an inline stylesheet baked in at construction
+        # time) so the mark's color actually updates when the theme toggles
+        # later, instead of staying stuck at whatever tokens() returned here.
         self._mark = QLabel("S")
         self._mark.setObjectName("SidebarMark")
         self._mark.setFixedSize(28, 28)

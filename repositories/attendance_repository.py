@@ -30,6 +30,9 @@ class AttendanceRepository:
         return AttendanceRecord.from_dict(record) if record else None
 
     def get_by_application(self, application_id: str) -> AttendanceRecord | None:
+        # Assumes at most one attendance record per application (enforced by
+        # AttendanceService, which only ever creates one when marking
+        # presence) - this returns the first match without deduplicating.
         for record in self.all():
             if record.application_id == application_id:
                 return record

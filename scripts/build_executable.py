@@ -22,6 +22,8 @@ import subprocess
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# PyInstaller's --add-data takes "source<SEP>dest", and that separator is
+# platform-specific (";" on Windows collides with PATH-style ":" elsewhere).
 SEP = ";" if os.name == "nt" else ":"
 
 

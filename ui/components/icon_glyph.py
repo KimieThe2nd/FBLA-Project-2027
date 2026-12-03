@@ -27,6 +27,8 @@ def draw_icon(painter: QPainter, rect: QRectF, kind: str, color: str) -> None:
     painter.setPen(pen)
     painter.setBrush(Qt.NoBrush)
 
+    # Unknown kind -> a plain dot instead of a KeyError, so a typo'd icon
+    # name degrades to a small visual glitch instead of crashing the page.
     drawer = _DRAWERS.get(kind, _draw_dot)
     drawer(painter, rect)
     painter.restore()

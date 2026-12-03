@@ -70,6 +70,9 @@ class VolunteerInsightsService:
 
         today = date.today().isoformat()
         applications_per_opportunity = Counter(a.opportunity_id for a in applications)
+        # max(1, ...): for a capacity of 1 or 2, half-capacity rounds to 0,
+        # which would make it impossible to ever flag the event as
+        # under-applied (any application count is "below" zero's negation).
         low_volume_events = [
             o
             for o in opportunities

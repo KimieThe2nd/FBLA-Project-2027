@@ -26,6 +26,10 @@ class PreferencesService:
             return Theme.LIGHT
 
     def set_theme(self, theme: Theme) -> None:
+        # Every setter here reads the whole file, changes one key, and
+        # writes the whole file back - there's no in-memory cache, so each
+        # setting's own change never clobbers a different setting someone
+        # else just saved to the same file.
         data = read_json(self._path, dict(_DEFAULTS))
         data["theme"] = theme.value
         write_json_atomic(self._path, data)

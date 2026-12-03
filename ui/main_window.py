@@ -98,6 +98,11 @@ class MainWindow(QMainWindow):
 
         self._preferences = PreferencesService()
         self._theme = self._preferences.get_theme()
+        # Reduced-motion/toasts are read here once and pushed into module-level
+        # switches (ui.components.motion / toast) rather than threaded through
+        # every widget's constructor - there's only one QApplication, so a
+        # single process-wide flag each is simpler than plumbing a setting
+        # through every custom-painted widget and dialog that checks it.
         set_motion_enabled(not self._preferences.get_reduced_motion())
         set_toasts_enabled(self._preferences.get_show_toasts())
         self.apply_theme(self._theme)
@@ -165,6 +170,10 @@ class MainWindow(QMainWindow):
         self._update_shell_toggle_icons()
 
     def _update_shell_toggle_icons(self) -> None:
+        # Both dashboards are updated even though only one is ever visible at
+        # a time: they're long-lived QStackedWidget pages built once at
+        # startup, so whichever one the user switches to next must already
+        # reflect the current theme/motion state rather than going stale.
         theme_icon = "sun" if self._theme == Theme.LIGHT else "moon"
         theme_tooltip = "Switch to dark mode" if self._theme == Theme.LIGHT else "Switch to light mode"
         reduced = self._preferences.get_reduced_motion()
@@ -195,6 +204,9 @@ class MainWindow(QMainWindow):
         self.volunteer_dashboard.go_profile.connect(self._show_profile)
         self.volunteer_dashboard.log_out.connect(self._handle_logout)
         self.volunteer_dashboard.show_onboarding.connect(lambda: self._show_onboarding(AccountType.VOLUNTEER))
+        # Theme/motion can be toggled from two places - the sidebar's icon
+        # buttons and the Settings page - so both wire to the same methods
+        # here rather than duplicating the toggle logic in SettingsPage.
         self.volunteer_dashboard.sidebar.theme_btn.clicked.connect(self._toggle_theme)
         self.volunteer_dashboard.sidebar.motion_btn.clicked.connect(self._toggle_motion)
         self.volunteer_dashboard.theme_toggle_requested.connect(self._toggle_theme)
@@ -245,12 +257,18 @@ class MainWindow(QMainWindow):
 
     def _handle_authenticated(self, user: User) -> None:
         self.current_user = user
+        # The dashboard is shown first so the onboarding dialog (if any)
+        # appears parented on top of it, not on top of the login/signup page
+        # the user is leaving.
         self._show_current_dashboard()
         if not self._preferences.has_seen_onboarding(user.account_type):
             self._show_onboarding(user.account_type)
             self._preferences.mark_onboarding_seen(user.account_type)
 
     def _show_onboarding(self, role: AccountType) -> None:
+        # .exec() is intentional here: this is a one-time walkthrough, and
+        # blocking until it's dismissed keeps a first-time user from
+        # interacting with the dashboard underneath mid-tour.
         OnboardingDialog(role.value, parent=self).exec()
 
     def _handle_profile_saved(self, user: User) -> None:

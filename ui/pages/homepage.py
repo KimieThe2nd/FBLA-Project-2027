@@ -54,6 +54,10 @@ class HomePage(QWidget):
         content.setObjectName("HomeContent")
         content.setAttribute(Qt.WA_StyledBackground, True)
         scroll.setWidget(content)
+        # setAutoFillBackground(False) here and on the viewport above lets
+        # #HomeContent's own styled background show through the scroll area
+        # instead of Qt's default palette fill - see style_template.qss for
+        # why this uses autofill rather than a stylesheet on the scroll area.
         content.setAutoFillBackground(False)
 
         content_layout = QVBoxLayout(content)

@@ -20,6 +20,9 @@ STYLES_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(STYLES_DIR, "style_template.qss")
 
 LIGHT_TOKENS = {
+    # Deliberately NOT equal to brand_dark here (unlike DARK_TOKENS) - the
+    # hero/navbar/footer stay a fixed dark "brand moment" in both themes,
+    # so in light mode they contrast against the page instead of blending.
     "bg": "#F7F9FC",
     "surface": "#FFFFFF",
     "surface_alt": "#F1F4F9",
@@ -60,6 +63,9 @@ LIGHT_TOKENS = {
 }
 
 DARK_TOKENS = {
+    # Matches brand_dark exactly: in dark mode the whole app is already the
+    # same dark navy as the fixed-dark marketing chrome, so the hero/navbar
+    # blend into the page instead of standing out the way they do in light mode.
     "bg": "#0B1020",
     "surface": "#111827",
     "surface_alt": "#16202E",
@@ -119,6 +125,11 @@ def tokens() -> dict:
 
 
 def build_stylesheet(theme: Theme) -> str:
+    # Must happen before returning the stylesheet string, not after: custom-
+    # painted widgets (CircularProgress, Avatar, icons, Living Impact) read
+    # tokens() live during their next paintEvent, which Qt triggers as soon
+    # as the caller applies this stylesheet - so the active theme has to
+    # already be updated by then.
     set_active_theme(theme)
     with open(TEMPLATE_PATH, "r", encoding="utf-8") as fh:
         template = Template(fh.read())

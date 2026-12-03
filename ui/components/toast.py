@@ -35,6 +35,9 @@ class Toast(QFrame):
         layout.setContentsMargins(16, 12, 20, 12)
         layout.setSpacing(10)
 
+        # Toast#Toast backgrounds are fixed per-kind colors rather than
+        # theme tokens (see style_template.qss), so the icon color is
+        # fixed to match rather than following light/dark mode.
         icon = IconGlyph(_ICON_BY_KIND.get(kind, "help"), size=18, color="#0B1020" if kind == "success" else "#F8FAFC")
         layout.addWidget(icon)
 

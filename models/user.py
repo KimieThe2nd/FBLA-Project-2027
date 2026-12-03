@@ -53,6 +53,8 @@ class User:
 
     @property
     def display_name(self) -> str:
+        # Falls back to email at every step so the UI never has to show a
+        # blank name for an account that hasn't finished its profile yet.
         if self.account_type == AccountType.ORG_ADMIN and self.organization_profile:
             return self.organization_profile.organization_name or self.email
         if self.volunteer_profile and self.volunteer_profile.full_name:

@@ -46,6 +46,10 @@ class UserRepository:
         return self.get_by_email(email) is not None
 
     def add(self, user: User) -> None:
+        # Every write loads the whole dict and rewrites the whole file -
+        # simple and safe (atomic_io handles the actual crash-safety), and
+        # fine at this project's scale; it would need to change for a
+        # dataset too large to hold in memory.
         raw = self._load_raw()
         raw[user.user_id] = user.to_dict()
         write_json_atomic(self._path, raw)
@@ -58,6 +62,8 @@ class UserRepository:
         write_json_atomic(self._path, raw)
 
     def delete(self, user_id: str) -> None:
+        # Deleting an id that isn't there is a silent no-op, not an error -
+        # callers never need to check existence first.
         raw = self._load_raw()
         if raw.pop(user_id, None) is not None:
             write_json_atomic(self._path, raw)

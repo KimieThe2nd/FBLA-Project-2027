@@ -510,6 +510,8 @@ class VolunteerDashboard(QWidget):
                 if query in o.title.lower() or query in o.category.lower() or query in o.location.lower()
             ]
 
+        # Cached so Export CSV always matches exactly what's on screen right
+        # now, without re-running the search/category filtering a second time.
         self._explore_filtered_opportunities = opportunities
 
         _clear_layout(self._explore_list_layout)
@@ -530,6 +532,9 @@ class VolunteerDashboard(QWidget):
         if not path:
             return
         csv_text = self._reports.opportunities_csv(self._explore_filtered_opportunities)
+        # newline="" hands the csv module's own line endings straight to the
+        # file - without it, Windows' text-mode translation would double up
+        # the \r\n it already writes, leaving a blank row between every line.
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(csv_text)
         show_toast(self.window(), f"Saved to {os.path.basename(path)}")

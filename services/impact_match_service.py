@@ -104,6 +104,9 @@ class ImpactMatchService:
                 "preferred categories for better matches."
             )
 
+        # Weights sum to 100 by design, but the skills category awards
+        # rounded partial credit - capping here is a defensive guard
+        # against rounding ever pushing the total just over 100.
         return MatchResult(opportunity, min(100, total), reasons, eligible, ineligible_reason)
 
     def recommended_for(self, volunteer: User, limit: int = 5) -> list[MatchResult]:

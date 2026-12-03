@@ -20,6 +20,9 @@ class LivingImpactVisual(QWidget):
     def __init__(self, node_count: int = 16, accent: str = "#5EEAD4", parent=None):
         super().__init__(parent)
         self.setMinimumSize(320, 320)
+        # Purely decorative - let clicks pass through rather than treat this
+        # as an opaque widget that could steal focus/hover from whatever
+        # it's layered near.
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self._accent = accent
         self._t = 0.0

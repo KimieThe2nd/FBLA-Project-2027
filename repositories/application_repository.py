@@ -12,6 +12,8 @@ from models.application import Application
 DATA_DIR = app_data_dir()
 APPLICATIONS_FILE = os.path.join(DATA_DIR, "applications.json")
 
+# Rejected/withdrawn are deliberately excluded: a volunteer who withdrew or
+# was turned down can apply again, so those statuses never block a new one.
 _ACTIVE_STATUSES = (ApplicationStatus.PENDING, ApplicationStatus.APPROVED, ApplicationStatus.WAITLISTED)
 
 
