@@ -37,11 +37,13 @@ class HelpCenterPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFrameShape(QFrame.NoFrame)
         layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
+        container.setAutoFillBackground(False)
         self._results_layout = QVBoxLayout(container)
         self._results_layout.setSpacing(12)
         self._results_layout.setAlignment(Qt.AlignTop)

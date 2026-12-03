@@ -45,6 +45,7 @@ class HomePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFrameShape(QFrame.NoFrame)
         outer.addWidget(scroll)
         self._scroll_area = scroll
@@ -53,6 +54,7 @@ class HomePage(QWidget):
         content.setObjectName("HomeContent")
         content.setAttribute(Qt.WA_StyledBackground, True)
         scroll.setWidget(content)
+        content.setAutoFillBackground(False)
 
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(0, 0, 0, 0)

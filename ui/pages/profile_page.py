@@ -36,11 +36,13 @@ class ProfilePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFixedWidth(520)
         outer.addWidget(scroll)
 
         card = Card()
         scroll.setWidget(card)
+        card.setAutoFillBackground(False)
         self._form = QVBoxLayout(card)
         self._form.setContentsMargins(40, 40, 40, 40)
         self._form.setSpacing(14)

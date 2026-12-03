@@ -45,11 +45,13 @@ class SettingsPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFrameShape(QFrame.NoFrame)
         outer.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
+        container.setAutoFillBackground(False)
         content = QVBoxLayout(container)
         content.setSpacing(20)
         content.setAlignment(Qt.AlignTop)

@@ -36,11 +36,13 @@ class NotificationsPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFrameShape(QFrame.NoFrame)
         layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
+        container.setAutoFillBackground(False)
         self._list_layout = QVBoxLayout(container)
         self._list_layout.setSpacing(10)
         self._list_layout.setAlignment(Qt.AlignTop)

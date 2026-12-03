@@ -6,23 +6,29 @@ from PySide6.QtCore import Property, QEasingCurve, QPropertyAnimation, QRectF, Q
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from styles.theme import tokens
 from ui.components.motion import is_motion_enabled
 
 
 class CircularProgress(QWidget):
+    """track_color/progress_color default to the active theme's border and
+    accent colors, read fresh on every paint - not cached at construction -
+    so the ring (and its text) stays legible after a light/dark toggle
+    instead of keeping whichever theme was active when it was built."""
+
     def __init__(
         self,
         size: int = 132,
         thickness: int = 11,
-        track_color: str = "#182235",
-        progress_color: str = "#5EEAD4",
+        track_color: str | None = None,
+        progress_color: str | None = None,
         parent=None,
     ):
         super().__init__(parent)
         self.setFixedSize(size, size)
         self._thickness = thickness
-        self._track_color = track_color
-        self._progress_color = progress_color
+        self._track_color_override = track_color
+        self._progress_color_override = progress_color
         self._display_value = 0.0
         self._label = ""
         self._sublabel = ""
@@ -53,6 +59,10 @@ class CircularProgress(QWidget):
         self._animation.start()
 
     def paintEvent(self, event) -> None:
+        t = tokens()
+        track_color = self._track_color_override or t["border"]
+        progress_color = self._progress_color_override or t["accent"]
+
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
@@ -60,14 +70,14 @@ class CircularProgress(QWidget):
             self._thickness / 2, self._thickness / 2, self.width() - self._thickness, self.height() - self._thickness
         )
 
-        track_pen = QPen(QColor(self._track_color))
+        track_pen = QPen(QColor(track_color))
         track_pen.setWidthF(self._thickness)
         track_pen.setCapStyle(Qt.RoundCap)
         painter.setPen(track_pen)
         painter.drawArc(rect, 0, 360 * 16)
 
         if self._display_value > 0:
-            progress_pen = QPen(QColor(self._progress_color))
+            progress_pen = QPen(QColor(progress_color))
             progress_pen.setWidthF(self._thickness)
             progress_pen.setCapStyle(Qt.RoundCap)
             painter.setPen(progress_pen)
@@ -75,7 +85,7 @@ class CircularProgress(QWidget):
             painter.drawArc(rect, 90 * 16, -span)
 
         if self._label:
-            painter.setPen(QColor(self._progress_color))
+            painter.setPen(QColor(t["text_primary"]))
             font = QFont(painter.font())
             font.setPixelSize(max(14, int(self.height() * 0.19)))
             font.setWeight(QFont.Bold)
@@ -84,7 +94,7 @@ class CircularProgress(QWidget):
             painter.drawText(label_rect, Qt.AlignCenter, self._label)
 
         if self._sublabel:
-            painter.setPen(QColor("#94A3B8"))
+            painter.setPen(QColor(t["text_secondary"]))
             font2 = QFont(painter.font())
             font2.setPixelSize(max(10, int(self.height() * 0.09)))
             font2.setWeight(QFont.Normal)

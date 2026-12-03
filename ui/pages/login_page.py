@@ -68,13 +68,14 @@ class LoginPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setFixedWidth(440)
-        scroll.setStyleSheet("background: transparent;")
         outer.addWidget(scroll)
 
         form_host = QWidget()
         scroll.setWidget(form_host)
+        form_host.setAutoFillBackground(False)
         form = QVBoxLayout(form_host)
         form.setContentsMargins(40, 56, 40, 56)
         form.setSpacing(16)

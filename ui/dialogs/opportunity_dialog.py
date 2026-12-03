@@ -32,10 +32,12 @@ class OpportunityDialog(QDialog):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.viewport().setAutoFillBackground(False)
         outer.addWidget(scroll)
 
         body = QWidget()
         scroll.setWidget(body)
+        body.setAutoFillBackground(False)
         layout = QVBoxLayout(body)
         layout.setContentsMargins(28, 28, 28, 28)
         layout.setSpacing(12)

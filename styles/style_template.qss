@@ -454,6 +454,22 @@ QPushButton[variant="secondary"]:disabled {
     border-color: ${border};
 }
 
+/* HeroPanel's background is always ${brand_dark} regardless of the active
+   theme (a fixed brand moment - see its own rule above), so a button
+   placed on it can't use the theme-dependent secondary colors above:
+   in light mode ${text_primary} is near-black, which disappears against
+   that dark backdrop. Pin it to the same always-light tokens the hero's
+   own text already uses. */
+QWidget#HeroPanel QPushButton[variant="secondary"] {
+    color: ${on_brand_dark};
+    border: 1.5px solid rgba(248, 250, 252, 0.4);
+}
+
+QWidget#HeroPanel QPushButton[variant="secondary"]:hover {
+    border-color: ${on_brand_dark};
+    color: ${on_brand_dark};
+}
+
 QPushButton[variant="ghost"] {
     background-color: ${surface_alt};
     color: ${text_secondary};
@@ -573,11 +589,18 @@ QScrollArea {
 /* QScrollArea's internal viewport is an implicit QWidget Qt creates at
    runtime - without this, it fills with the platform's default palette
    color (light gray) instead of letting the real page background (set on
-   an ancestor like #DashboardContent/#AuthFormPanel) show through. */
-QScrollArea > QWidget > QWidget {
-    background: transparent;
-}
+   an ancestor like #DashboardContent/#AuthFormPanel) show through.
 
+   This used to be a QSS rule here (both a blanket "QScrollArea > QWidget
+   > QWidget" selector, and later scroll.viewport().setStyleSheet(...) per
+   instance). Both broke solid-colored buttons placed directly in a
+   scroll area's content widget (no wrapping frame in between): giving a
+   descendant widget its own stylesheet - even an empty-looking one like
+   "background: transparent;" - makes Qt re-resolve style for that whole
+   subtree through QStyleSheetStyle, and the primary-button background
+   rule stopped applying below it. Each QScrollArea now calls
+   `scroll.viewport().setAutoFillBackground(False)` in Python instead -
+   no stylesheet involved, so no cascade side effect. */
 QScrollBar:vertical {
     background: transparent;
     width: 10px;
