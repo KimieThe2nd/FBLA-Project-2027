@@ -301,7 +301,20 @@ class VolunteerDashboard(QWidget):
 
     def _build_overview_page(self) -> QWidget:
         page = QWidget()
-        layout = QVBoxLayout(page)
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.viewport().setAutoFillBackground(False)
+        outer.addWidget(scroll)
+
+        container = QWidget()
+        scroll.setWidget(container)
+        container.setAutoFillBackground(False)
+        layout = QVBoxLayout(container)
         layout.setContentsMargins(40, 36, 40, 36)
         layout.setSpacing(24)
 
@@ -394,10 +407,10 @@ class VolunteerDashboard(QWidget):
         self._overview_ring.set_value(ratio, f"{verified_hours}h", f"toward {milestone}h milestone")
 
         _clear_layout(self._stats_row)
-        self._stats_row.addWidget(StatCard("Pending Applications", pending))
-        self._stats_row.addWidget(StatCard("Approved Applications", approved, "Opportunities you're confirmed for"))
-        self._stats_row.addWidget(StatCard("Opportunities Open", len(published)))
-        self._stats_row.addWidget(StatCard("Verified Hours", verified_hours))
+        self._stats_row.addWidget(StatCard("Pending Applications", pending), 1)
+        self._stats_row.addWidget(StatCard("Approved Applications", approved, "Opportunities you're confirmed for"), 1)
+        self._stats_row.addWidget(StatCard("Opportunities Open", len(published)), 1)
+        self._stats_row.addWidget(StatCard("Verified Hours", verified_hours), 1)
 
         _clear_layout(self._recent_opportunities_layout)
         recommendations = self._impact_match.recommended_for(self._user, limit=3)
@@ -854,9 +867,9 @@ class VolunteerDashboard(QWidget):
         pending = self._attendance.pending_hours(self._user.user_id)
 
         _clear_layout(self._hours_stats_row)
-        self._hours_stats_row.addWidget(StatCard("Verified Hours", verified))
-        self._hours_stats_row.addWidget(StatCard("Pending Verification", pending, "Marked present, awaiting organization sign-off"))
-        self._hours_stats_row.addWidget(StatCard("Total Hours", round(verified + pending, 2)))
+        self._hours_stats_row.addWidget(StatCard("Verified Hours", verified), 1)
+        self._hours_stats_row.addWidget(StatCard("Pending Verification", pending, "Marked present, awaiting organization sign-off"), 1)
+        self._hours_stats_row.addWidget(StatCard("Total Hours", round(verified + pending, 2)), 1)
 
         all_records = self._attendance.list_for_volunteer(self._user.user_id)
         verified_records = [r for r in all_records if r.status == AttendanceStatus.PRESENT and r.verified]
@@ -980,9 +993,9 @@ class VolunteerDashboard(QWidget):
         self._passport_ring.set_value(min(1.0, hours / 10), f"{hours}h", "toward 10h milestone")
 
         _clear_layout(self._passport_stats_row)
-        self._passport_stats_row.addWidget(StatCard("Completed Opportunities", passport.completed_opportunities))
-        self._passport_stats_row.addWidget(StatCard("Causes Supported", len(passport.causes_supported)))
-        self._passport_stats_row.addWidget(StatCard("Organizations Assisted", len(passport.organizations_assisted)))
+        self._passport_stats_row.addWidget(StatCard("Completed Opportunities", passport.completed_opportunities), 1)
+        self._passport_stats_row.addWidget(StatCard("Causes Supported", len(passport.causes_supported)), 1)
+        self._passport_stats_row.addWidget(StatCard("Organizations Assisted", len(passport.organizations_assisted)), 1)
 
         earned_keys = {a.key for a in passport.earned_achievements}
         _clear_layout(self._passport_badges_row)

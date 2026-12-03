@@ -322,7 +322,20 @@ class OrganizationDashboard(QWidget):
 
     def _build_overview_page(self) -> QWidget:
         page = QWidget()
-        layout = QVBoxLayout(page)
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.viewport().setAutoFillBackground(False)
+        outer.addWidget(scroll)
+
+        container = QWidget()
+        scroll.setWidget(container)
+        container.setAutoFillBackground(False)
+        layout = QVBoxLayout(container)
         layout.setContentsMargins(40, 36, 40, 36)
         layout.setSpacing(24)
 
@@ -406,11 +419,13 @@ class OrganizationDashboard(QWidget):
         active_volunteers = {a.volunteer_user_id for a in applications if a.status == ApplicationStatus.APPROVED}
 
         _clear_layout(self._stats_row)
-        self._stats_row.addWidget(StatCard("Active Volunteers", len(active_volunteers)))
-        self._stats_row.addWidget(StatCard("Published Opportunities", len(published)))
-        self._stats_row.addWidget(StatCard("Upcoming Events", len(upcoming)))
-        self._stats_row.addWidget(StatCard("Pending Applications", pending))
-        self._stats_row.addWidget(StatCard("Verified Hours", self._attendance.verified_hours_for_organization(self._user.user_id)))
+        self._stats_row.addWidget(StatCard("Active Volunteers", len(active_volunteers)), 1)
+        self._stats_row.addWidget(StatCard("Published Opportunities", len(published)), 1)
+        self._stats_row.addWidget(StatCard("Upcoming Events", len(upcoming)), 1)
+        self._stats_row.addWidget(StatCard("Pending Applications", pending), 1)
+        self._stats_row.addWidget(
+            StatCard("Verified Hours", self._attendance.verified_hours_for_organization(self._user.user_id)), 1
+        )
 
         _clear_layout(self._overview_staffing_layout)
         insights = self._pulse.staffing_insights(self._user.user_id)
@@ -1074,14 +1089,14 @@ class OrganizationDashboard(QWidget):
         most_urgent = min(insights, key=lambda i: i.days_until_event) if insights else None
 
         _clear_layout(self._pulse_stats_row)
-        self._pulse_stats_row.addWidget(StatCard("Needs Attention", len(insights)))
-        self._pulse_stats_row.addWidget(StatCard("High Priority", high))
-        self._pulse_stats_row.addWidget(StatCard("Volunteers Still Needed", volunteers_needed))
+        self._pulse_stats_row.addWidget(StatCard("Needs Attention", len(insights)), 1)
+        self._pulse_stats_row.addWidget(StatCard("High Priority", high), 1)
+        self._pulse_stats_row.addWidget(StatCard("Volunteers Still Needed", volunteers_needed), 1)
         if most_urgent is not None:
             urgent_value = "Today" if most_urgent.days_until_event == 0 else f"{most_urgent.days_until_event}d"
-            self._pulse_stats_row.addWidget(StatCard("Most Urgent", urgent_value, most_urgent.opportunity.title))
+            self._pulse_stats_row.addWidget(StatCard("Most Urgent", urgent_value, most_urgent.opportunity.title), 1)
         else:
-            self._pulse_stats_row.addWidget(StatCard("Most Urgent", "—"))
+            self._pulse_stats_row.addWidget(StatCard("Most Urgent", "—"), 1)
 
         _clear_layout(self._pulse_chart_layout)
         self._pulse_chart_layout.addWidget(
@@ -1163,11 +1178,13 @@ class OrganizationDashboard(QWidget):
 
         _clear_layout(self._insights_stats_row)
         self._insights_stats_row.addWidget(
-            StatCard("Repeat Participation", f"{round(result.repeat_participation_rate * 100)}%")
+            StatCard("Repeat Participation", f"{round(result.repeat_participation_rate * 100)}%"), 1
         )
-        self._insights_stats_row.addWidget(StatCard("Avg. Verified Hours / Volunteer", result.average_verified_hours_per_volunteer))
+        self._insights_stats_row.addWidget(
+            StatCard("Avg. Verified Hours / Volunteer", result.average_verified_hours_per_volunteer), 1
+        )
         attendance_display = f"{round(result.attendance_rate * 100)}%" if result.attendance_rate is not None else "Not enough data"
-        self._insights_stats_row.addWidget(StatCard("Attendance Rate", attendance_display))
+        self._insights_stats_row.addWidget(StatCard("Attendance Rate", attendance_display), 1)
 
         _clear_layout(self._insights_categories_layout)
         if result.top_categories:

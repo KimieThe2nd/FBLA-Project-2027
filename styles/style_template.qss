@@ -494,6 +494,7 @@ QPushButton[variant="link"] {
     font-weight: 600;
 }
 
+QWidget#AuthPage QPushButton[variant="link"],
 QWidget#AuthFormPanel QPushButton[variant="link"],
 QWidget#HomeContent QPushButton[variant="link"],
 QWidget#DashboardContent QPushButton[variant="link"] {

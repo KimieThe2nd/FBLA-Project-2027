@@ -49,6 +49,11 @@ class StatCard(Card):
 
     def __init__(self, label: str, value, hint: str = "", parent=None):
         super().__init__(object_name="StatCard", parent=parent)
+        # Without this, a row of StatCards sized only by sizeHint() lets
+        # whichever card has the longest label/hint get squeezed narrower
+        # than its text needs the moment the window isn't extra-wide,
+        # wrapping awkwardly while its shorter siblings stay roomy.
+        self.setMinimumWidth(190)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 18)
@@ -60,6 +65,7 @@ class StatCard(Card):
 
         label_widget = QLabel(label)
         label_widget.setObjectName("StatLabel")
+        label_widget.setWordWrap(True)
         layout.addWidget(label_widget)
 
         self._hint_label = None
