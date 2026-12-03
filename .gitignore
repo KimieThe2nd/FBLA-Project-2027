@@ -7,6 +7,7 @@ __pycache__
 
 # Local account data (generated at runtime, never committed)
 data/users.json
+data/opportunities.json
 data/applications.json
 data/attendance.json
 data/notifications.json
