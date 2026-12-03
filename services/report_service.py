@@ -10,6 +10,7 @@ already cover for this project's purposes - see DEVELOPMENT_PROGRESS.md.
 import csv
 import io
 
+from models.opportunity import Opportunity
 from models.user import User
 from repositories.user_repository import UserRepository
 from services.analytics_service import AnalyticsService
@@ -137,6 +138,33 @@ class ReportService:
         return "\n".join(lines)
 
     # ---------- volunteer reports ----------
+
+    def opportunities_csv(self, opportunities: list[Opportunity]) -> str:
+        """CSV export for a list of opportunities as the caller has already
+        filtered/searched them (e.g. Explore Opportunities) - this doesn't
+        re-filter anything itself, it just formats what it's given."""
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(
+            ["Title", "Organization", "Category", "Location", "Event Date", "Start Time", "End Time", "Capacity", "Spots Remaining"]
+        )
+        for opportunity in opportunities:
+            organization = self._users.get_by_id(opportunity.organization_user_id)
+            remaining = self._applications.remaining_capacity(opportunity.opportunity_id)
+            writer.writerow(
+                [
+                    opportunity.title,
+                    organization.display_name if organization else "Unknown Organization",
+                    opportunity.category,
+                    opportunity.location,
+                    opportunity.event_date,
+                    opportunity.start_time,
+                    opportunity.end_time,
+                    opportunity.capacity,
+                    remaining,
+                ]
+            )
+        return buffer.getvalue()
 
     def volunteer_hours_csv(self, volunteer: User) -> str:
         buffer = io.StringIO()

@@ -437,9 +437,15 @@ class VolunteerDashboard(QWidget):
         layout.setContentsMargins(40, 36, 40, 36)
         layout.setSpacing(16)
 
+        header = QHBoxLayout()
         title = QLabel("Explore Opportunities")
         title.setObjectName("DashboardPageTitle")
-        layout.addWidget(title)
+        header.addWidget(title)
+        header.addStretch()
+        export_btn = PillButton("Export CSV", variant="secondary")
+        export_btn.clicked.connect(self._handle_export_explore_csv)
+        header.addWidget(export_btn)
+        layout.addLayout(header)
 
         self._explore_search = QLineEdit()
         self._explore_search.setPlaceholderText("Search by title, category, or location...")
@@ -448,6 +454,7 @@ class VolunteerDashboard(QWidget):
 
         self._explore_category = "All"
         self._explore_chip_categories: list[str] | None = None
+        self._explore_filtered_opportunities: list[Opportunity] = []
         self._explore_filter_row = QHBoxLayout()
         self._explore_filter_row.setSpacing(8)
         self._explore_filter_group = QButtonGroup(page)
@@ -503,6 +510,8 @@ class VolunteerDashboard(QWidget):
                 if query in o.title.lower() or query in o.category.lower() or query in o.location.lower()
             ]
 
+        self._explore_filtered_opportunities = opportunities
+
         _clear_layout(self._explore_list_layout)
         for opportunity in opportunities:
             self._explore_list_layout.addWidget(self._build_opportunity_row(opportunity, compact=False))
@@ -512,6 +521,18 @@ class VolunteerDashboard(QWidget):
     def _set_explore_category(self, category: str) -> None:
         self._explore_category = category
         self._refresh_explore()
+
+    def _handle_export_explore_csv(self) -> None:
+        if not self._explore_filtered_opportunities:
+            QMessageBox.information(self, "Nothing to Export", "No opportunities match the current search and filters.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Export Opportunities", "opportunities.csv", "CSV Files (*.csv)")
+        if not path:
+            return
+        csv_text = self._reports.opportunities_csv(self._explore_filtered_opportunities)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(csv_text)
+        show_toast(self.window(), f"Saved to {os.path.basename(path)}")
 
     def _build_opportunity_row(self, opportunity: Opportunity, compact: bool) -> QFrame:
         row = _row_frame("OpportunityRow")

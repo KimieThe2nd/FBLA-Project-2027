@@ -137,3 +137,28 @@ def test_volunteer_hours_csv(opportunities, applications, attendance, reports, o
     assert rows[0] == ["Date", "Opportunity", "Organization", "Category", "Hours", "Verified"]
     assert rows[1][1] == "Animal Shelter Assistance"
     assert rows[1][5] == "Yes"
+
+
+def test_opportunities_csv_includes_expected_fields(opportunities, applications, reports, org_user, volunteer_user):
+    _, _, opp = opportunities.create(
+        org_user, title="Beach Cleanup", description="d", category="Environment",
+        location="Shore", event_date="2027-07-04", start_time="09:00", end_time="12:00", capacity=5,
+    )
+    opportunities.publish(org_user, opp)
+    _, _, application = applications.apply(volunteer_user, opp.opportunity_id)
+    applications.approve(org_user, application)
+
+    csv_text = reports.opportunities_csv([opp])
+    rows = list(csv.reader(io.StringIO(csv_text)))
+    assert rows[0] == [
+        "Title", "Organization", "Category", "Location", "Event Date", "Start Time", "End Time", "Capacity", "Spots Remaining",
+    ]
+    assert rows[1][0] == "Beach Cleanup"
+    assert rows[1][1] == org_user.display_name
+    assert rows[1][8] == "4"
+
+
+def test_opportunities_csv_empty_list_is_header_only(reports):
+    csv_text = reports.opportunities_csv([])
+    rows = list(csv.reader(io.StringIO(csv_text)))
+    assert len(rows) == 1
